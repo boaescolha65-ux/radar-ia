@@ -1,0 +1,164 @@
+const API_URL = "https://radar-ia-api.boaescolha65.workers.dev/api/articles.json?limit=100";
+const SITE_URL = "https://oseuradar.com.br";
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function firstValue(article, keys) {
+  for (const key of keys) {
+    const value = article?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== "") return value;
+  }
+  return "";
+}
+
+function slugify(value) {
+  return String(value || "noticia").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    .slice(0, 90).replace(/-+$/g, "") || "noticia";
+}
+
+function articleUrl(article) {
+  const id = String(firstValue(article, ["id", "articleId", "article_id"]));
+  return SITE_URL + "/noticia/" + slugify(firstValue(article, ["titlePt", "title_pt", "title"])) + "-" + encodeURIComponent(id);
+}
+
+function categoryName(article) {
+  const raw = String(firstValue(article, ["category", "categoria"]) || "Tecnologia").trim();
+  const normalized = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (normalized.includes("inteligencia artificial") || normalized === "ia" || normalized.includes("artificial intelligence")) return "Inteligência Artificial";
+  if (normalized.includes("tecnologia da informacao") || normalized === "tecnologia" || normalized === "ti" || normalized.includes("information technology")) return "Tecnologia da Informação";
+  return raw;
+}
+
+function safeHttpUrl(value) {
+  const raw = String(value || "").trim();
+  if (!/^https?:\/\//i.test(raw)) return "";
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch (_) { return ""; }
+}
+
+function dateInfo(article) {
+  const value = firstValue(article, ["publishedAt", "published_at", "createdAt", "created_at"]);
+  if (!value) return { label: "Data não informada", iso: "" };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { label: "Data não informada", iso: "" };
+  return {
+    label: new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date),
+    iso: date.toISOString()
+  };
+}
+
+function renderMedia(article, title, featured = false) {
+  const image = safeHttpUrl(firstValue(article, ["imageUrl", "image_url", "image", "thumbnail"]));
+  if (!image) return "";
+  return '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="' + (featured ? "eager" : "lazy") + '"' + (featured ? ' fetchpriority="high"' : "") + '>';
+}
+
+function renderCard(article) {
+  const title = String(firstValue(article, ["titlePt", "title_pt", "title"]) || "Notícia sem título").trim();
+  const excerpt = String(firstValue(article, ["excerptPt", "excerpt_pt", "summaryPt", "summary_pt", "excerpt", "summary"]) || "").trim();
+  const category = categoryName(article);
+  const source = String(firstValue(article, ["sourceName", "source_name", "source"]) || "Fonte não informada").trim();
+  const date = dateInfo(article);
+  const url = articleUrl(article);
+  const image = renderMedia(article, title);
+  return '<article class="article-card"><div class="article-image">' + image + '</div><div class="article-content">' +
+    '<span class="category-tag">' + escapeHtml(category) + '</span>' +
+    '<h3><a href="' + escapeHtml(url) + '" aria-label="Abrir notícia: ' + escapeHtml(title) + '">' + escapeHtml(title) + '</a></h3>' +
+    '<p class="article-excerpt">' + escapeHtml(excerpt || "Leia a publicação para conhecer os principais fatos, informações e referências desta notícia.") + '</p>' +
+    '<div class="article-meta"><span>' + escapeHtml(source) + '</span><span>·</span><time' + (date.iso ? ' datetime="' + date.iso + '"' : "") + '>' + escapeHtml(date.label) + '</time></div>' +
+    '<a class="article-link" href="' + escapeHtml(url) + '">Ler notícia →</a></div></article>';
+}
+
+function renderFeatured(article, compact = false) {
+  const title = String(firstValue(article, ["titlePt", "title_pt", "title"]) || "Notícia sem título").trim();
+  const category = categoryName(article);
+  const source = String(firstValue(article, ["sourceName", "source_name", "source"]) || "Fonte não informada").trim();
+  const date = dateInfo(article);
+  const url = articleUrl(article);
+  return '<article class="featured-card">' + renderMedia(article, title, true) +
+    '<a class="featured-content" href="' + escapeHtml(url) + '">' +
+    '<span class="featured-tag">' + escapeHtml(category) + '</span><h3>' + escapeHtml(title) + '</h3>' +
+    '<div class="featured-meta">' + escapeHtml(source) + ' · ' + escapeHtml(date.label) + '</div></a></article>';
+}
+
+function normalizeArticles(payload) {
+  const list = Array.isArray(payload) ? payload
+    : Array.isArray(payload?.articles) ? payload.articles
+    : Array.isArray(payload?.results) ? payload.results
+    : Array.isArray(payload?.data) ? payload.data : [];
+  return list.filter(article => article && firstValue(article, ["id", "articleId", "article_id"]) !== "" &&
+    (!article.status || String(article.status).toLowerCase() === "published"));
+}
+
+export async function onRequest(context) {
+  const shell = await context.next();
+  if (!shell || !shell.ok) return shell;
+
+  let articles = [];
+  let apiAvailable = false;
+  try {
+    const upstream = await fetch(API_URL, {
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 30, cacheEverything: true }
+    });
+    if (upstream.ok) {
+      articles = normalizeArticles(await upstream.json());
+      apiAvailable = true;
+    } else {
+      console.error("SSR da página inicial: API respondeu HTTP", upstream.status);
+    }
+  } catch (error) {
+    console.error("SSR da página inicial: falha ao consultar notícias:", String(error));
+  }
+
+  const visible = articles.slice(0, 100);
+  const featured = visible.length >= 3
+    ? renderFeatured(visible[0]) + '<div class="featured-side">' + renderFeatured(visible[1], true) + renderFeatured(visible[2], true) + '</div>'
+    : "";
+  const cards = (visible.length >= 3 ? visible.slice(3) : visible).map(renderCard).join("");
+  const fallback = apiAvailable
+    ? '<div class="state-message"><strong>Nenhuma publicação disponível.</strong>Novas notícias aparecerão aqui assim que forem aprovadas.</div>'
+    : '<div class="state-message"><strong>As notícias estão temporariamente indisponíveis.</strong>Por favor, tente novamente em alguns instantes.</div>';
+  const updated = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date());
+
+  const response = new HTMLRewriter()
+    .on("#featuredArea", {
+      element(element) {
+        if (featured) {
+          element.removeAttribute("hidden");
+          element.setInnerContent(featured, { html: true });
+        } else {
+          element.setInnerContent("", { html: true });
+        }
+      }
+    })
+    .on("#articlesGrid", {
+      element(element) {
+        element.setInnerContent(cards || fallback, { html: true });
+      }
+    })
+    .on("#tickerText", {
+      element(element) {
+        if (articles.length) element.setInnerContent("Notícias novas a cada 15 min.");
+      }
+    })
+    .on("#lastUpdate", {
+      element(element) {
+        if (articles.length) element.setInnerContent("Atualizado às " + updated);
+      }
+    })
+    .transform(shell);
+
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+  headers.set("X-Robots-Tag", "index, follow");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
