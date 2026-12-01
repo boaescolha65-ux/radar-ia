@@ -18,6 +18,11 @@ jobs:
         run: |
           node --check --input-type=module < google-tts-worker.js
           node --check --input-type=module < radar-daily.js
+      - name: Validar renderização server-side do Cloudflare Pages
+        run: |
+          node --check --input-type=module < functions/index.js
+          node --check --input-type=module < 'functions/noticia/[[slug]].js'
+          python -m json.tool _routes.json > /dev/null
       - name: Validar JavaScript embutido no estúdio
         run: |
           python - <<'PY'
