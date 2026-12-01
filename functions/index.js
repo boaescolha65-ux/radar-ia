@@ -128,7 +128,14 @@ export async function onRequest(context) {
     : '<div class="state-message"><strong>As notícias estão temporariamente indisponíveis.</strong>Por favor, tente novamente em alguns instantes.</div>';
   const updated = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date());
 
+  const initialArticles = JSON.stringify(visible).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+
   const response = new HTMLRewriter()
+    .on("body", {
+      element(element) {
+        element.prepend("<script>window.__INITIAL_ARTICLES__=" + initialArticles + ";</script>", { html: true });
+      }
+    })
     .on("#featuredArea", {
       element(element) {
         if (featured) {
