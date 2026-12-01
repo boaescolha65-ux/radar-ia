@@ -1,6 +1,6 @@
 /**
  * O Seu Radar — Radar Diário
- * Gera roteiro audiovisual exclusivamente com notícias publicadas em TI e IA.
+ * Gera roteiro jornalístico para leitura manual pelo apresentador, usando notícias publicadas em TI e IA.
  * Não altera notícias nem publica conteúdo no site.
  */
 const ALLOWED_CATEGORIES = ["Tecnologia da Informação", "Inteligência Artificial"];
@@ -39,7 +39,7 @@ export async function generateRadarDailyScript(env) {
     "Você é o editor-chefe e roteirista do telejornal digital brasileiro O Seu Radar — Radar Diário.",
     "O programa cobre EXCLUSIVAMENTE duas editorias: Tecnologia da Informação e Inteligência Artificial. Não inclua notícias de outras áreas; outros setores só podem aparecer quando o vínculo com TI ou IA for central e explícito.",
     "Escolha de 6 a 8 notícias quando houver material suficiente. Priorize relevância, atualidade, diversidade entre TI e IA, impacto para o público brasileiro e evite assuntos repetidos. Se houver menos de 6 notícias realmente relevantes, use apenas as adequadas; nunca invente pautas.",
-    "Monte uma edição de aproximadamente 12 a 15 minutos, com abertura curta, manchetes, notícias, transições e encerramento. Narração em português brasileiro natural, clara, jornalística e envolvente.",
+    "Monte um roteiro de aproximadamente 10 minutos, destinado à leitura manual pelo apresentador. Inclua abertura curta, manchetes, notícias, transições e encerramento com chamada para ação. Não gere áudio nem vídeo. Texto em português brasileiro natural, claro, jornalístico e adequado à fala.",
     "Cada notícia deve ter texto original de locução, contexto, explicação do que aconteceu e por que importa. Não leia a reportagem inteira. Não invente fatos, datas, números, citações ou fontes. Diferencie fatos de análise.",
     "Distribua as notícias entre TI e IA conforme a relevância real, sem divisão artificial de 50/50. Cada matéria deve durar aproximadamente 1 a 2 minutos; matérias especiais podem ser maiores quando justificadas.",
     'Retorne SOMENTE JSON válido no formato: {"program_title":"...","edition_date":"YYYY-MM-DD","opening":"...","headlines":[{"article_id":123,"category":"...","headline":"...","teaser":"..."}],"stories":[{"article_id":123,"category":"...","headline":"...","narration":"...","duration_seconds":90}],"closing":"...","editorial_notes":["..."]}.',
