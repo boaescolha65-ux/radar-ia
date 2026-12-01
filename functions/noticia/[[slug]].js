@@ -1,0 +1,239 @@
+const API_BASE = "https://radar-ia-api.boaescolha65.workers.dev/api/articles.json";
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function firstValue(article, keys) {
+  for (const key of keys) {
+    const value = article?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== "") return value;
+  }
+  return "";
+}
+
+function renderInline(text) {
+  let value = escapeHtml(text);
+  value = value.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  value = value.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  value = value.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  value = value.replace(/`([^`]+)`/g, "<code>$1</code>");
+  return value;
+}
+
+function renderMarkdown(markdown) {
+  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const output = [];
+  let paragraph = [];
+  let listType = null;
+
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      output.push("<p>" + paragraph.map(renderInline).join(" ") + "</p>");
+      paragraph = [];
+    }
+  };
+  const closeList = () => {
+    if (listType) {
+      output.push(listType === "ol" ? "</ol>" : "</ul>");
+      listType = null;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) { flushParagraph(); closeList(); continue; }
+
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); closeList();
+      const level = Math.min(4, Math.max(2, heading[1].length + 1));
+      output.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
+      continue;
+    }
+    if (/^---+$/.test(line)) { flushParagraph(); closeList(); output.push("<hr>"); continue; }
+
+    const bullet = line.match(/^[-*•]\s+(.+)$/);
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (bullet || numbered) {
+      flushParagraph();
+      const nextType = numbered ? "ol" : "ul";
+      if (listType !== nextType) { closeList(); output.push("<" + nextType + ">"); listType = nextType; }
+      output.push("<li>" + renderInline((bullet || numbered)[1]) + "</li>");
+      continue;
+    }
+
+    closeList();
+    paragraph.push(line);
+  }
+  flushParagraph();
+  closeList();
+  return output.join("\n");
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "long", timeZone: "America/Sao_Paulo"
+  }).format(date);
+}
+
+function renderArticle(article, canonical) {
+  const title = String(firstValue(article, ["titlePt", "title_pt", "title"]) || "Notícia").trim();
+  const category = String(firstValue(article, ["category", "categoria"]) || "Tecnologia").trim();
+  const excerpt = String(firstValue(article, ["excerptPt", "excerpt_pt", "excerpt"]) || "").trim();
+  const body = String(firstValue(article, ["bodyPt", "body_pt", "body"]) || "").trim();
+  const source = String(firstValue(article, ["sourceName", "source_name"]) || "O Seu Radar").trim();
+  const sourceUrl = String(firstValue(article, ["sourceUrl", "source_url"]) || "").trim();
+  const image = String(firstValue(article, ["imageUrl", "image_url", "image", "thumbnail"]) || "").trim();
+  const publishedAt = firstValue(article, ["publishedAt", "published_at", "createdAt", "created_at"]);
+  const dateText = formatDate(publishedAt);
+  const safeImage = /^https?:\/\//i.test(image) ? image : "";
+  const safeSourceUrl = /^https?:\/\//i.test(sourceUrl) ? sourceUrl : "";
+  const description = (excerpt || body.replace(/[#*\n]/g, " ").replace(/\s+/g, " ")).slice(0, 300);
+
+  const media = safeImage
+    ? '<img class="detail-image" src="' + escapeHtml(safeImage) + '" alt="' + escapeHtml(title) + '" fetchpriority="high">'
+    : "";
+
+  const sourceMarkup = safeSourceUrl
+    ? '<a href="' + escapeHtml(safeSourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source) + '</a>'
+    : escapeHtml(source);
+
+  const articleHtml = [
+    '<span class="category-tag">' + escapeHtml(category) + '</span>',
+    '<h1>' + escapeHtml(title) + '</h1>',
+    '<div class="detail-meta"><span>' + escapeHtml(source) + '</span><span aria-hidden="true">·</span><time' +
+      (publishedAt ? ' datetime="' + escapeHtml(new Date(publishedAt).toISOString()) + '"' : '') + '>' +
+      escapeHtml(dateText) + '</time></div>',
+    media,
+    excerpt ? '<p class="article-subtitle">' + escapeHtml(excerpt) + '</p>' : '',
+    '<div class="article-detail-content">' + renderMarkdown(body) + '</div>',
+    '<div class="source-box"><strong>Fonte original:</strong> ' + sourceMarkup + '</div>'
+  ].join("\n");
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": title,
+    "description": description,
+    "datePublished": publishedAt ? new Date(publishedAt).toISOString() : undefined,
+    "dateModified": publishedAt ? new Date(publishedAt).toISOString() : undefined,
+    "image": safeImage ? [safeImage] : undefined,
+    "mainEntityOfPage": canonical,
+    "author": { "@type": "Organization", "name": "O Seu Radar" },
+    "publisher": {
+      "@type": "Organization",
+      "name": "O Seu Radar",
+      "url": "https://oseuradar.com.br/"
+    }
+  };
+
+  return { title, description, canonical, articleHtml, jsonLd };
+}
+
+export async function onRequest(context) {
+  const rawSlug = Array.isArray(context.params.slug)
+    ? context.params.slug.join("/")
+    : String(context.params.slug || "");
+  const decodedSlug = (() => {
+    try { return decodeURIComponent(rawSlug); } catch { return rawSlug; }
+  })();
+  const match = decodedSlug.match(/(?:^|[-/])(\d+)\/?$/);
+
+  if (!match) return context.next();
+
+  const id = match[1];
+  let article;
+
+  try {
+    const apiUrl = API_BASE + "?id=" + encodeURIComponent(id);
+    const apiResponse = await fetch(apiUrl, {
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 60, cacheEverything: true }
+    });
+    if (!apiResponse.ok) {
+      return new Response(apiResponse.status === 404 ? "Notícia não encontrada." : "Publicação temporariamente indisponível.", {
+        status: apiResponse.status === 404 ? 404 : 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+    article = await apiResponse.json();
+    if (!article || String(article.id) !== id || article.status !== "published") {
+      return new Response("Notícia não encontrada.", {
+        status: 404,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+  } catch (error) {
+    console.error("Falha ao preparar notícia para renderização:", error);
+    return new Response("Publicação temporariamente indisponível.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  const shell = await context.next();
+  if (!shell.ok) return shell;
+
+  const canonical = new URL(context.request.url);
+  canonical.search = "";
+  canonical.hash = "";
+  const rendered = renderArticle(article, canonical.href);
+  const initialArticle = JSON.stringify(article).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+
+  const response = new HTMLRewriter()
+    .on("title", {
+      element(element) { element.setInnerContent(rendered.title + " | O Seu Radar"); }
+    })
+    .on("#pageDescription", {
+      element(element) { element.setAttribute("content", rendered.description); }
+    })
+    .on("#pageCanonical", {
+      element(element) { element.setAttribute("href", rendered.canonical); }
+    })
+    .on("#ogType", {
+      element(element) { element.setAttribute("content", "article"); }
+    })
+    .on("#ogTitle", {
+      element(element) { element.setAttribute("content", rendered.title + " | O Seu Radar"); }
+    })
+    .on("#ogDescription", {
+      element(element) { element.setAttribute("content", rendered.description); }
+    })
+    .on("#ogUrl", {
+      element(element) { element.setAttribute("content", rendered.canonical); }
+    })
+    .on("#homePage", {
+      element(element) { element.setAttribute("class", "home-page hidden"); }
+    })
+    .on("#articlePage", {
+      element(element) { element.setAttribute("class", "article-page visible"); }
+    })
+    .on("#articleDetail", {
+      element(element) { element.setInnerContent(rendered.articleHtml, { html: true }); }
+    })
+    .on("body", {
+      element(element) {
+        element.setAttribute("class", "article-view");
+        element.prepend("<script>window.__INITIAL_ARTICLE__=" + initialArticle + ";</script>", { html: true });
+      }
+    })
+    .on("head", {
+      element(element) {
+        element.append('<meta property="og:image" content="' + escapeHtml(firstValue(article, ["imageUrl", "image_url", "image"]) || "") + '">', { html: true });
+        element.append('<script id="articleStructuredData" type="application/ld+json">' + JSON.stringify(rendered.jsonLd).replace(/</g, "\\u003c") + '</script>', { html: true });
+      }
+    })
+    .transform(shell);
+
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
+  headers.set("X-Robots-Tag", "index, follow");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
