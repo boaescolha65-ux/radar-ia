@@ -1948,9 +1948,10 @@ body.about-view #contato {
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80";
 
     const initialArticle = window.__INITIAL_ARTICLE__ || null;
+    const initialArticles = Array.isArray(window.__INITIAL_ARTICLES__) ? window.__INITIAL_ARTICLES__ : [];
 
     const state = {
-      articles: initialArticle ? [initialArticle] : [],
+      articles: initialArticles.length ? initialArticles : (initialArticle ? [initialArticle] : []),
       filter: "Todos",
       search: "",
       loading: false,
