@@ -210,7 +210,11 @@ export async function onRequest(context) {
       element(element) { element.setAttribute("content", rendered.canonical); }
     })
     .on("#homePage", {
-      element(element) { element.setAttribute("class", "home-page hidden"); }
+      element(element) {
+        // Em páginas de notícia, remova a homepage inteira do HTML entregue.
+        // Apenas ocultá-la por CSS deixa placeholders de carregamento no documento.
+        element.remove();
+      }
     })
     .on("#articlePage", {
       element(element) { element.setAttribute("class", "article-page visible"); }
