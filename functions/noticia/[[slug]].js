@@ -190,25 +190,25 @@ export async function onRequest(context) {
   const rewriter = new HTMLRewriter();
   rewriter.on("title", {
       element(element) { element.setInnerContent(rendered.title + " | O Seu Radar"); }
-    })
+    });
   rewriter.on("#pageDescription", {
       element(element) { element.setAttribute("content", rendered.description); }
-    })
+    });
   rewriter.on("#pageCanonical", {
       element(element) { element.setAttribute("href", rendered.canonical); }
-    })
+    });
   rewriter.on("#ogType", {
       element(element) { element.setAttribute("content", "article"); }
-    })
+    });
   rewriter.on("#ogTitle", {
       element(element) { element.setAttribute("content", rendered.title + " | O Seu Radar"); }
-    })
+    });
   rewriter.on("#ogDescription", {
       element(element) { element.setAttribute("content", rendered.description); }
-    })
+    });
   rewriter.on("#ogUrl", {
       element(element) { element.setAttribute("content", rendered.canonical); }
-    })
+    });
   rewriter.on("#homePage", {
       element(element) {
         // Primeiro esvazia o conteúdo e depois remove o contêiner.
@@ -216,43 +216,43 @@ export async function onRequest(context) {
         element.setInnerContent("", { html: true });
         element.remove();
       }
-    })
+    });
   rewriter.on("#retryButton", {
       element(element) { element.remove(); }
-    })
+    });
   rewriter.on(".load-more-wrap", {
       element(element) { element.remove(); }
-    })
+    });
   rewriter.on("#articlePage", {
       element(element) { element.setAttribute("class", "article-page visible"); }
-    })
+    });
   rewriter.on("#articleDetail", {
       element(element) { element.setInnerContent(rendered.articleHtml, { html: true }); }
-    })
+    });
   rewriter.on("#articlesGrid", {
       element(element) {
         // A página individual não deve carregar o placeholder da listagem da homepage.
         element.setInnerContent("", { html: true });
       }
-    })
+    });
   rewriter.on("#featuredArea", {
       element(element) {
         element.setInnerContent("", { html: true });
         element.setAttribute("hidden", "");
       }
-    })
+    });
   rewriter.on("body", {
       element(element) {
         element.setAttribute("class", "article-view");
         element.prepend("<script>window.__INITIAL_ARTICLE__=" + initialArticle + ";</script>", { html: true });
       }
-    })
+    });
   rewriter.on("head", {
       element(element) {
         element.append('<meta property="og:image" content="' + escapeHtml(firstValue(article, ["imageUrl", "image_url", "image"]) || "") + '">', { html: true });
         element.append('<script id="articleStructuredData" type="application/ld+json">' + JSON.stringify(rendered.jsonLd).replace(/</g, "\\u003c") + '</script>', { html: true });
       }
-    })
+    });
   const response = rewriter.transform(shell);
 
   const headers = new Headers(response.headers);
