@@ -211,10 +211,28 @@ export async function onRequest(context) {
     })
     .on("#homePage", {
       element(element) {
-        // Primeiro esvazia o conteúdo e depois remove o contêiner.
-        // A limpeza explícita também impede placeholders se o DOM for reserializado.
+        // A página de artigo não deve conter a listagem nem o hero da homepage.
+        // Esvaziar o nó também remove placeholders do HTML-fonte recebido por crawlers.
         element.setInnerContent("", { html: true });
-        element.remove();
+        element.setAttribute("hidden", "");
+      }
+    })
+    .on("#aboutPage", {
+      element(element) {
+        element.setInnerContent("", { html: true });
+        element.setAttribute("hidden", "");
+      }
+    })
+    .on("#faq", {
+      element(element) {
+        element.setInnerContent("", { html: true });
+        element.setAttribute("hidden", "");
+      }
+    })
+    .on("#contato", {
+      element(element) {
+        element.setInnerContent("", { html: true });
+        element.setAttribute("hidden", "");
       }
     })
     .on("#retryButton", {
