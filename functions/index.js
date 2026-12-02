@@ -150,7 +150,7 @@ export async function onRequest(context) {
       element(element) {
         element.setInnerContent(cards || fallback, { html: true });
       }
-    }),
+    })
     .on("#articleDetail", {
       element(element) {
         // A homepage nunca deve exibir placeholder ou conteúdo residual de artigo.
