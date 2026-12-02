@@ -211,10 +211,17 @@ export async function onRequest(context) {
     })
     .on("#homePage", {
       element(element) {
-        // Em páginas de notícia, remova a homepage inteira do HTML entregue.
-        // Apenas ocultá-la por CSS deixa placeholders de carregamento no documento.
+        // Primeiro esvazia o conteúdo e depois remove o contêiner.
+        // A limpeza explícita também impede placeholders se o DOM for reserializado.
+        element.setInnerContent("", { html: true });
         element.remove();
       }
+    })
+    .on("#retryButton", {
+      element(element) { element.remove(); }
+    })
+    .on(".load-more-wrap", {
+      element(element) { element.remove(); }
     })
     .on("#articlePage", {
       element(element) { element.setAttribute("class", "article-page visible"); }
