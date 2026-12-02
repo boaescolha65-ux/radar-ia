@@ -84,7 +84,7 @@ function formatDate(value) {
 }
 
 function slugifyTitle(value) {
-  return String(value || 'noticia').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return String(value || 'noticia').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function renderRelatedArticles(articles, currentArticle) {
@@ -102,7 +102,7 @@ function renderRelatedArticles(articles, currentArticle) {
     const source = String(firstValue(item, ['sourceName', 'source_name']) || 'O Seu Radar').trim();
     const date = formatDate(firstValue(item, ['publishedAt', 'published_at', 'createdAt', 'created_at']));
     const image = String(firstValue(item, ['imageUrl', 'image_url', 'image', 'thumbnail']) || '').trim();
-    const safeImage = /^https?:\\/\\//i.test(image) ? image : '';
+    let safeImage = '';\n    try { const parsedImage = new URL(image); if (parsedImage.protocol === 'https:' || parsedImage.protocol === 'http:') safeImage = parsedImage.href; } catch (_) {}
     const url = '/noticia/' + slugifyTitle(title) + '-' + encodeURIComponent(String(item.id));
     return '<article class="article-card"><div class="article-image">' + (safeImage ? '<img src="' + escapeHtml(safeImage) + '" alt="" loading="lazy">' : '') + '</div><div class="article-content"><span class="category-tag">' + escapeHtml(category) + '</span><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(title) + '</a></h3><p class="article-excerpt">' + escapeHtml(excerpt) + '</p><div class="article-meta"><span>' + escapeHtml(source) + '</span><span>·</span><time>' + escapeHtml(date) + '</time></div><a class="article-link" href="' + escapeHtml(url) + '">Ler notícia →</a></div></article>';
   }).join('\n');
