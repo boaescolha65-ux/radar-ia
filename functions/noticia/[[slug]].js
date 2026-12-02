@@ -218,6 +218,18 @@ export async function onRequest(context) {
     .on("#articleDetail", {
       element(element) { element.setInnerContent(rendered.articleHtml, { html: true }); }
     })
+    .on("#articlesGrid", {
+      element(element) {
+        // A página individual não deve carregar o placeholder da listagem da homepage.
+        element.setInnerContent("", { html: true });
+      }
+    })
+    .on("#featuredArea", {
+      element(element) {
+        element.setInnerContent("", { html: true });
+        element.setAttribute("hidden", "");
+      }
+    })
     .on("body", {
       element(element) {
         element.setAttribute("class", "article-view");
