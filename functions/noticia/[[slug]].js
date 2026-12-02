@@ -187,29 +187,29 @@ export async function onRequest(context) {
   const rendered = renderArticle(article, canonical.href);
   const initialArticle = JSON.stringify(article).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 
-  const response = new HTMLRewriter()
-    .on("title", {
+  const rewriter = new HTMLRewriter();
+  rewriter.on("title", {
       element(element) { element.setInnerContent(rendered.title + " | O Seu Radar"); }
     })
-    .on("#pageDescription", {
+  rewriter.on("#pageDescription", {
       element(element) { element.setAttribute("content", rendered.description); }
     })
-    .on("#pageCanonical", {
+  rewriter.on("#pageCanonical", {
       element(element) { element.setAttribute("href", rendered.canonical); }
     })
-    .on("#ogType", {
+  rewriter.on("#ogType", {
       element(element) { element.setAttribute("content", "article"); }
     })
-    .on("#ogTitle", {
+  rewriter.on("#ogTitle", {
       element(element) { element.setAttribute("content", rendered.title + " | O Seu Radar"); }
     })
-    .on("#ogDescription", {
+  rewriter.on("#ogDescription", {
       element(element) { element.setAttribute("content", rendered.description); }
     })
-    .on("#ogUrl", {
+  rewriter.on("#ogUrl", {
       element(element) { element.setAttribute("content", rendered.canonical); }
     })
-    .on("#homePage", {
+  rewriter.on("#homePage", {
       element(element) {
         // Primeiro esvazia o conteúdo e depois remove o contêiner.
         // A limpeza explícita também impede placeholders se o DOM for reserializado.
@@ -217,43 +217,43 @@ export async function onRequest(context) {
         element.remove();
       }
     })
-    .on("#retryButton", {
+  rewriter.on("#retryButton", {
       element(element) { element.remove(); }
     })
-    .on(".load-more-wrap", {
+  rewriter.on(".load-more-wrap", {
       element(element) { element.remove(); }
     })
-    .on("#articlePage", {
+  rewriter.on("#articlePage", {
       element(element) { element.setAttribute("class", "article-page visible"); }
     })
-    .on("#articleDetail", {
+  rewriter.on("#articleDetail", {
       element(element) { element.setInnerContent(rendered.articleHtml, { html: true }); }
     })
-    .on("#articlesGrid", {
+  rewriter.on("#articlesGrid", {
       element(element) {
         // A página individual não deve carregar o placeholder da listagem da homepage.
         element.setInnerContent("", { html: true });
       }
     })
-    .on("#featuredArea", {
+  rewriter.on("#featuredArea", {
       element(element) {
         element.setInnerContent("", { html: true });
         element.setAttribute("hidden", "");
       }
     })
-    .on("body", {
+  rewriter.on("body", {
       element(element) {
         element.setAttribute("class", "article-view");
         element.prepend("<script>window.__INITIAL_ARTICLE__=" + initialArticle + ";</script>", { html: true });
       }
     })
-    .on("head", {
+  rewriter.on("head", {
       element(element) {
         element.append('<meta property="og:image" content="' + escapeHtml(firstValue(article, ["imageUrl", "image_url", "image"]) || "") + '">', { html: true });
         element.append('<script id="articleStructuredData" type="application/ld+json">' + JSON.stringify(rendered.jsonLd).replace(/</g, "\\u003c") + '</script>', { html: true });
       }
     })
-    .transform(shell);
+  const response = rewriter.transform(shell);
 
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
