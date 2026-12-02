@@ -233,7 +233,9 @@ export async function onRequest(context) {
     .transform(shell);
 
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
+  headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  headers.set("CDN-Cache-Control", "no-store");
+  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "index, follow");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

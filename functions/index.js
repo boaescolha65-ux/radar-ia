@@ -150,6 +150,12 @@ export async function onRequest(context) {
       element(element) {
         element.setInnerContent(cards || fallback, { html: true });
       }
+    }),
+    .on("#articleDetail", {
+      element(element) {
+        // A homepage nunca deve exibir placeholder ou conteúdo residual de artigo.
+        element.setInnerContent("", { html: true });
+      }
     })
     .on("#tickerText", {
       element(element) {
@@ -164,7 +170,9 @@ export async function onRequest(context) {
     .transform(shell);
 
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+  headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  headers.set("CDN-Cache-Control", "no-store");
+  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "index, follow");
   headers.set("Content-Type", "text/html; charset=utf-8");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
