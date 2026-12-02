@@ -83,7 +83,34 @@ function formatDate(value) {
   }).format(date);
 }
 
-function renderArticle(article, canonical) {
+function slugifyTitle(value) {
+  return String(value || 'noticia').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function renderRelatedArticles(articles, currentArticle) {
+  const currentId = String(currentArticle.id);
+  const currentCategory = String(firstValue(currentArticle, ['category', 'categoria']) || '');
+  const candidates = (Array.isArray(articles) ? articles : []).filter(item => item && String(item.id) !== currentId && item.status === 'published');
+  const same = candidates.filter(item => String(firstValue(item, ['category', 'categoria']) || '') === currentCategory);
+  const other = candidates.filter(item => String(firstValue(item, ['category', 'categoria']) || '') !== currentCategory);
+  const related = [...same, ...other].slice(0, 3);
+  if (!related.length) return '';
+  const cards = related.map(item => {
+    const title = String(firstValue(item, ['titlePt', 'title_pt', 'title']) || 'Notícia').trim();
+    const category = String(firstValue(item, ['category', 'categoria']) || 'Tecnologia').trim();
+    const excerpt = String(firstValue(item, ['excerptPt', 'excerpt_pt', 'excerpt']) || '').trim().slice(0, 185);
+    const source = String(firstValue(item, ['sourceName', 'source_name']) || 'O Seu Radar').trim();
+    const date = formatDate(firstValue(item, ['publishedAt', 'published_at', 'createdAt', 'created_at']));
+    const image = String(firstValue(item, ['imageUrl', 'image_url', 'image', 'thumbnail']) || '').trim();
+    let safeImage = '';
+    try { const parsedImage = new URL(image); if (parsedImage.protocol === 'https:' || parsedImage.protocol === 'http:') safeImage = parsedImage.href; } catch (_) {}
+    const url = '/noticia/' + slugifyTitle(title) + '-' + encodeURIComponent(String(item.id));
+    return '<article class="article-card"><div class="article-image">' + (safeImage ? '<img src="' + escapeHtml(safeImage) + '" alt="" loading="lazy">' : '') + '</div><div class="article-content"><span class="category-tag">' + escapeHtml(category) + '</span><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(title) + '</a></h3><p class="article-excerpt">' + escapeHtml(excerpt) + '</p><div class="article-meta"><span>' + escapeHtml(source) + '</span><span>·</span><time>' + escapeHtml(date) + '</time></div><a class="article-link" href="' + escapeHtml(url) + '">Ler notícia →</a></div></article>';
+  }).join('\n');
+  return '<section class="related-section" aria-labelledby="relatedArticlesTitle"><h2 id="relatedArticlesTitle">Leia também</h2><p>Continue explorando notícias relacionadas a este assunto.</p><div class="related-articles">' + cards + '</div></section>';
+}
+
+function renderArticle(article, canonical, relatedArticles = []) {
   const title = String(firstValue(article, ["titlePt", "title_pt", "title"]) || "Notícia").trim();
   const category = String(firstValue(article, ["category", "categoria"]) || "Tecnologia").trim();
   const excerpt = String(firstValue(article, ["excerptPt", "excerpt_pt", "excerpt"]) || "").trim();
@@ -114,7 +141,8 @@ function renderArticle(article, canonical) {
     media,
     excerpt ? '<p class="article-subtitle">' + escapeHtml(excerpt) + '</p>' : '',
     '<div class="article-detail-content">' + renderMarkdown(body) + '</div>',
-    '<div class="source-box"><strong>Fonte original:</strong> ' + sourceMarkup + '</div>'
+    '<div class="source-box"><strong>Fonte original:</strong> ' + sourceMarkup + '</div>',
+    renderRelatedArticles(relatedArticles, article)
   ].join("\n");
 
   const jsonLd = {
@@ -178,14 +206,24 @@ export async function onRequest(context) {
     });
   }
 
+  let relatedArticles = [];
+  try {
+    const listResponse = await fetch(API_BASE + '?limit=100', { headers: { 'Accept': 'application/json' }, cf: { cacheTtl: 60, cacheEverything: true } });
+    if (listResponse.ok) {
+      const payload = await listResponse.json();
+      const list = Array.isArray(payload) ? payload : payload.articles;
+      if (Array.isArray(list)) relatedArticles = list.filter(item => item && item.status === 'published');
+    }
+  } catch (error) { console.error('Falha ao carregar notícias relacionadas:', error); }
+
   const shell = await context.next();
   if (!shell.ok) return shell;
 
   const canonical = new URL(context.request.url);
   canonical.search = "";
   canonical.hash = "";
-  const rendered = renderArticle(article, canonical.href);
-  const initialArticle = JSON.stringify(article).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+  const rendered = renderArticle(article, canonical.href, relatedArticles);
+  const initialArticles = JSON.stringify([article, ...relatedArticles.filter(item => String(item.id) !== id).slice(0, 3)]).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
   const response = new HTMLRewriter()
     .on("title", {
@@ -262,7 +300,7 @@ export async function onRequest(context) {
     .on("body", {
       element(element) {
         element.setAttribute("class", "article-view");
-        element.prepend("<script>window.__INITIAL_ARTICLE__=" + initialArticle + ";</script>", { html: true });
+        element.prepend("<script>window.__INITIAL_ARTICLE__=" + JSON.stringify(article).replace(/</g, "\\u003c") + ";window.__INITIAL_ARTICLES__=" + initialArticles + ";</script>", { html: true });
       }
     })
     .on("head", {
