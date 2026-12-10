@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://oseuradar.com.br/sitemap.xml
