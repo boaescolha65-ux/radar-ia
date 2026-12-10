@@ -167,6 +167,14 @@ export async function onRequest(context) {
         element.setInnerContent(cards || fallback, { html: true });
       }
     })
+    .on("#loadMoreButton", {
+      element(element) {
+        if (visible.length > 12) {
+          element.removeAttribute("hidden");
+          element.setInnerContent("Carregar mais notícias (" + Math.min(12, visible.length - 12) + ")");
+        }
+      }
+    })
     .on("#articleDetail", {
       element(element) {
         // A homepage nunca deve exibir placeholder ou conteúdo residual de artigo.
