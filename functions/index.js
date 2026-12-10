@@ -54,10 +54,25 @@ function dateInfo(article) {
   };
 }
 
-function renderMedia(article, title, featured = false) {
+function renderMedia(article, title, priority = false) {
   const image = safeHttpUrl(firstValue(article, ["imageUrl", "image_url", "image", "thumbnail"]));
   if (!image) return "";
-  return '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="' + (featured ? "eager" : "lazy") + '"' + (featured ? ' fetchpriority="high"' : "") + '>';
+  return '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" decoding="async" loading="' + (priority ? "eager" : "lazy") + '"' + (priority ? ' fetchpriority="high"' : "") + '>';
+}
+
+function summaryArticle(article) {
+  const pick = keys => firstValue(article, keys);
+  return {
+    id: pick(["id", "articleId", "article_id"]),
+    title: pick(["titlePt", "title_pt", "title"]),
+    category: pick(["category", "categoria"]),
+    excerpt: pick(["excerptPt", "excerpt_pt", "summaryPt", "summary_pt", "descriptionPt", "description_pt", "excerpt", "summary", "description"]),
+    source_name: pick(["sourceName", "source_name", "source"]),
+    source_url: pick(["sourceUrl", "source_url", "url"]),
+    image_url: pick(["imageUrl", "image_url", "image", "thumbnail"]),
+    published_at: pick(["publishedAt", "published_at", "createdAt", "created_at"]),
+    video_url: pick(["videoUrl", "video_url"])
+  };
 }
 
 function renderCard(article) {
@@ -82,7 +97,7 @@ function renderFeatured(article, compact = false) {
   const source = String(firstValue(article, ["sourceName", "source_name", "source"]) || "Fonte não informada").trim();
   const date = dateInfo(article);
   const url = articleUrl(article);
-  return '<article class="featured-card">' + renderMedia(article, title, true) +
+  return '<article class="featured-card">' + renderMedia(article, title, !compact) +
     '<a class="featured-content" href="' + escapeHtml(url) + '">' +
     '<span class="featured-tag">' + escapeHtml(category) + '</span><h3>' + escapeHtml(title) + '</h3>' +
     '<div class="featured-meta">' + escapeHtml(source) + ' · ' + escapeHtml(date.label) + '</div></a></article>';
@@ -118,11 +133,12 @@ export async function onRequest(context) {
     console.error("SSR da página inicial: falha ao consultar notícias:", String(error));
   }
 
-  const visible = articles.slice(0, 100);
-  const featured = visible.length >= 3
-    ? renderFeatured(visible[0]) + '<div class="featured-side">' + renderFeatured(visible[1], true) + renderFeatured(visible[2], true) + '</div>'
+  const visible = articles.slice(0, 100).map(summaryArticle);
+  const initialPage = visible.slice(0, 12);
+  const featured = initialPage.length >= 3
+    ? renderFeatured(initialPage[0]) + '<div class="featured-side">' + renderFeatured(initialPage[1], true) + renderFeatured(initialPage[2], true) + '</div>'
     : "";
-  const cards = (visible.length >= 3 ? visible.slice(3) : visible).map(renderCard).join("");
+  const cards = (initialPage.length >= 3 ? initialPage.slice(3) : initialPage).map(renderCard).join("");
   const fallback = apiAvailable
     ? '<div class="state-message"><strong>Nenhuma publicação disponível.</strong>Novas notícias aparecerão aqui assim que forem aprovadas.</div>'
     : '<div class="state-message"><strong>As notícias estão temporariamente indisponíveis.</strong>Por favor, tente novamente em alguns instantes.</div>';
