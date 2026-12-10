@@ -1,3 +1,5 @@
+import { extractArticleText, validateArticleDraft } from "./article-quality.js";
+
 function titleTokens(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ")
@@ -85,6 +87,7 @@ export async function runNewsGeneration(env) {
   if (!item) { console.log("[NEWS] nenhum artigo novo elegível", JSON.stringify({items:items.length, batch})); break; }
   console.log("[NEWS] artigo selecionado", JSON.stringify({source:item.source,url:item.link,title:item.title}));
   let pageText = "";
+  let extractionMetrics = { paragraphs: 0, words: 0, origin: "none" };
   let imageUrl = item.image || "";
   try {
     const r = await fetch(item.link, { headers: { "User-Agent": "OSeuRadarBot/1.0" } });
@@ -127,8 +130,8 @@ export async function runNewsGeneration(env) {
     }
   } catch (e) { console.warn("Falha ao ler matéria original", String(e)); }
   const evidenceText = pageText.replace(/\s+/g, " ").trim();
-  if (evidenceText.length < 1600) {
-    console.warn("[NEWS] fonte original sem conteúdo suficiente; pauta ignorada", JSON.stringify({url:item.link,characters:evidenceText.length}));
+  if (evidenceText.length < 2500 || extractionMetrics.words < 350 || extractionMetrics.paragraphs < 6) {
+    console.warn("[NEWS] fonte original sem reportagem substancial; pauta ignorada", JSON.stringify({url:item.link,characters:evidenceText.length,...extractionMetrics}));
     skippedLinks.add(item.link);
     batch--;
     continue;
@@ -136,13 +139,13 @@ export async function runNewsGeneration(env) {
   try { if (imageUrl) imageUrl = new URL(imageUrl, item.link).href; } catch (_) { imageUrl = ""; }
   if (!(imageUrl.startsWith("http://") || imageUrl.startsWith("https://"))) imageUrl = "";
   console.log("[NEWS] imagem da fonte", JSON.stringify({found:!!imageUrl,url:imageUrl || null}));
-  const prompt = "Você é editor de um veículo jornalístico brasileiro. Produza uma reportagem original em português brasileiro, preferencialmente entre 600 e 750 palavras, mas nunca aumente o texto artificialmente para atingir uma meta. Use exclusivamente os fatos sustentados pelo texto consultado e pelo resumo da fonte fornecida. O título principal deve existir apenas no campo JSON title; não repita H1 no body. No body, use Markdown simples: # para H2, ## para H3 e ### para H4; não use HTML. Estruture a reportagem para responder: o que aconteceu; como funciona ou como ocorreu; qual é o contexto relevante; quem é afetado; o que muda concretamente para o leitor ou para o Brasil quando houver impacto real; quais são as limitações, riscos ou pontos ainda não esclarecidos. Escolha apenas as seções pertinentes ao tema, sem usar subtítulos genéricos ou repetir a mesma ideia. A reportagem precisa oferecer valor além da manchete e do resumo da fonte: explique termos, consequências práticas e contexto com linguagem clara, mas não apresente opinião como fato. Diferencie fatos confirmados, declarações atribuídas e análise. Não copie, não traduza literalmente e não reproduza longos trechos da fonte. Preserve nomes, datas, números e ressalvas. Não invente fontes adicionais, citações, estatísticas, testes, especialistas, cronogramas, preços, funcionalidades ou consequências. Se o material não sustentar uma reportagem original e útil, retorne body vazio e explique a insuficiência no campo excerpt para que a pauta seja descartada. Evite frases promocionais, conclusões vazias, introduções genéricas e parágrafos que apenas repetem a manchete. O excerpt deve resumir o fato e seu principal significado, sem chamadas vagas. Classifique em exatamente uma categoria: Inteligência Artificial para IA generativa, modelos, aprendizado de máquina, robótica inteligente ou aplicações diretamente baseadas em IA; Tecnologia da Informação para os demais temas de tecnologia. Não classifique como IA por mera menção incidental. Retorne JSON válido com category, title, excerpt e body em Markdown simples; category deve ser exatamente Inteligência Artificial ou Tecnologia da Informação.";
+  const prompt = "Você é editor de um veículo jornalístico brasileiro. Produza uma reportagem original em português brasileiro, entre 500 e 800 palavras quando a fonte sustentar esse desenvolvimento, mas nunca aumente o texto artificialmente. Use exclusivamente os fatos sustentados pelo CORPO DA REPORTAGEM EXTRAÍDO da página original. O resumo RSS serve apenas para identificar a pauta; não é evidência suficiente e não deve ser tratado como conteúdo integral. O título principal deve existir apenas no campo JSON title; não repita H1 no body. No body, use Markdown simples: # para H2, ## para H3 e ### para H4; não use HTML. Estruture a reportagem para responder: o que aconteceu; como funciona ou como ocorreu; qual é o contexto relevante; quem é afetado; o que muda concretamente para o leitor ou para o Brasil quando houver impacto real; quais são as limitações, riscos ou pontos ainda não esclarecidos. Escolha apenas as seções pertinentes ao tema, sem usar subtítulos genéricos ou repetir a mesma ideia. A reportagem precisa oferecer valor além da manchete e do resumo da fonte: explique termos, consequências práticas e contexto com linguagem clara, mas não apresente opinião como fato. Diferencie fatos confirmados, declarações atribuídas e análise. Não copie, não traduza literalmente e não reproduza longos trechos da fonte. Preserve nomes, datas, números e ressalvas. Não invente fontes adicionais, citações, estatísticas, testes, especialistas, cronogramas, preços, funcionalidades ou consequências. Se o corpo extraído não sustentar uma reportagem original e útil, retorne body vazio e explique a insuficiência no campo excerpt para que a pauta seja descartada. Não use conhecimento geral para preencher lacunas. Não invente nomes, datas, falas, números, preços, funcionalidades ou consequências. Evite frases promocionais, conclusões vazias, introduções genéricas e parágrafos que apenas repetem a manchete. O excerpt deve resumir o fato e seu principal significado, sem chamadas vagas. Classifique em exatamente uma categoria: Inteligência Artificial para IA generativa, modelos, aprendizado de máquina, robótica inteligente ou aplicações diretamente baseadas em IA; Tecnologia da Informação para os demais temas de tecnologia. Não classifique como IA por mera menção incidental. Retorne JSON válido com category, title, excerpt e body em Markdown simples; category deve ser exatamente Inteligência Artificial ou Tecnologia da Informação.";
   const ai = await fetch(env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ model: env.AI_MODEL || "llama-3.3-70b-versatile", temperature: 0.35, max_tokens: 3600, response_format: { type: "json_object" }, messages: [
       { role: "system", content: prompt },
-      { role: "user", content: "Fonte: " + item.source + "\nURL: " + item.link + "\nTítulo: " + item.title + "\nResumo RSS: " + item.excerpt + "\nTexto consultado: " + pageText }
+      { role: "user", content: "Fonte: " + item.source + "\nURL: " + item.link + "\nTítulo: " + item.title + "\nResumo RSS: " + item.excerpt + "\nTexto principal extraído da página original: " + pageText }
     ] })
   });
   console.log("[NEWS] resposta Groq recebida", JSON.stringify({status:ai.status,ok:ai.ok}));
@@ -161,23 +164,12 @@ export async function runNewsGeneration(env) {
     const aiSignals = /\b(intelig[eê]ncia artificial|intelig[eê]ncias artificiais|ia generativa|generative ai|artificial intelligence|machine learning|aprendizado de m[aá]quina|deep learning|modelo de linguagem|large language model|\bllm\b|chatgpt|gemini|claude|gpt[-\s]?\d|copilot|agente de ia|ai agent)\b/i;
     category = aiSignals.test(classificationText) ? "Inteligência Artificial" : "Tecnologia da Informação";
   }
-  const plain = String(article.body || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
-  const wordCount = plain ? plain.split(/\s+/).length : 0;
-  const paragraphs = String(article.body || "").split(/\n\s*\n/).map(part => part.replace(/[#*\s]/g, "").trim()).filter(part => part.length >= 45);
-  const headings = (String(article.body || "").match(/^#{1,3}\s+.+$/gm) || []).length;
-  const excerptLength = String(article.excerpt || "").trim().length;
-  if (!article.title || String(article.title).trim().length < 20 || String(article.title).trim().length > 160) {
-    throw new Error("Título ausente ou fora do padrão editorial. Notícia não gravada.");
+  const quality = validateArticleDraft(article, { minWords: 500 });
+  if (!quality.valid) {
+    throw new Error("Validação editorial reprovada: " + quality.issues.join("; ") + ". Métricas: " + JSON.stringify(quality.metrics) + ". Notícia não gravada.");
   }
-  if (excerptLength < 80 || excerptLength > 320) throw new Error("Resumo insuficiente ou excessivamente longo. Notícia não gravada.");
-  if (wordCount < 500 || wordCount > 1000 || paragraphs.length < 6 || headings < 2) {
-    throw new Error("Estrutura editorial insuficiente: " + JSON.stringify({wordCount,paragraphs:paragraphs.length,headings}) + ". Notícia não gravada.");
-  }
-  const normalizedParagraphs = paragraphs.map(p => p.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
-  if (new Set(normalizedParagraphs).size < Math.ceil(normalizedParagraphs.length * 0.8)) {
-    throw new Error("Foram detectados parágrafos repetidos. Notícia não gravada.");
-  }
-  console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs:paragraphs.length,headings,excerptLength,evidenceChars:evidenceText.length}));
+  const { words: wordCount, paragraphs, headings, characters: bodyCharacters } = quality.metrics;
+  console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs,headings,bodyCharacters,excerptLength,evidenceChars:evidenceText.length,sourceExtraction:extractionMetrics}));
   const status = "pending_review"; // Publicação automática desativada: toda pauta exige revisão humana.
   const saved = await env.DB.prepare("INSERT INTO articles (category,title,excerpt,body,source_name,source_url,status,created_at,published_at,title_pt,excerpt_pt,body_pt,image_url,video_url) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?,?,?,?,NULL)").bind(category,article.title,article.excerpt,article.body,item.source,item.link,status,article.title,article.excerpt,article.body,imageUrl || null).run();
   const result = { ok: true, id: saved.meta.last_row_id, title: article.title, status: status };
