@@ -402,6 +402,46 @@ function renderArticles(articles) {
       "muted"
     );
 
+    const checklistItems = [
+      ["sourceVerified", "Abri a fonte original e confirmei que ela sustenta a notícia."],
+      ["factsChecked", "Conferi nomes, datas, números e declarações; busquei confirmação independente quando necessário."],
+      ["originalValue", "O texto oferece contexto e explicações próprias, sem copiar ou apenas traduzir a fonte."],
+      ["claimsSupported", "Não há afirmações, conclusões ou promessas sem apoio nas informações verificadas."],
+      ["imageRights", "Verifiquei a origem da imagem e se seu uso é permitido."],
+      ["finalProofread", "Revisei título, resumo, categoria, clareza, gramática e formatação."]
+    ];
+    const editorialChecklist = {};
+    const checklistBox = document.createElement("fieldset");
+    checklistBox.style.border = "1px solid #cbd5e1";
+    checklistBox.style.borderRadius = "10px";
+    checklistBox.style.padding = "14px";
+    checklistBox.style.margin = "16px 0";
+    const checklistLegend = document.createElement("legend");
+    checklistLegend.textContent = "Checklist de qualidade editorial — obrigatório para publicar";
+    checklistLegend.style.fontWeight = "bold";
+    checklistBox.appendChild(checklistLegend);
+    checklistItems.forEach(function (item) {
+      const label = document.createElement("label");
+      label.style.display = "flex";
+      label.style.alignItems = "flex-start";
+      label.style.gap = "9px";
+      label.style.fontWeight = "normal";
+      label.style.margin = "9px 0";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.style.width = "auto";
+      checkbox.style.margin = "3px 0 0";
+      checkbox.style.flex = "0 0 auto";
+      editorialChecklist[item[0]] = checkbox;
+      label.append(checkbox, document.createTextNode(item[1]));
+      checklistBox.appendChild(label);
+    });
+    const checklistHelp = document.createElement("p");
+    checklistHelp.className = "muted";
+    checklistHelp.textContent = "Marque cada item somente depois de conferir a reportagem. A aprovação ficará liberada quando todos estiverem concluídos.";
+    checklistBox.appendChild(checklistHelp);
+    card.appendChild(checklistBox);
+
     const actions = document.createElement("div");
     actions.className = "actions";
 
@@ -556,8 +596,18 @@ if (
       }
     });
 
+    approveButton.disabled = true;
+    function getEditorialChecklist() {
+      return Object.fromEntries(Object.entries(editorialChecklist).map(([key, checkbox]) => [key, checkbox.checked]));
+    }
+    function updateApproveAvailability() {
+      approveButton.disabled = !Object.values(editorialChecklist).every(checkbox => checkbox.checked);
+    }
+    Object.values(editorialChecklist).forEach(checkbox => {
+      checkbox.addEventListener("change", updateApproveAvailability);
+    });
     approveButton.addEventListener("click", function () {
-      reviewArticle(article.id, "approve", approveButton, rejectButton);
+      reviewArticle(article.id, "approve", approveButton, rejectButton, getEditorialChecklist());
     });
 
     rejectButton.addEventListener("click", function () {
@@ -600,7 +650,7 @@ if (
     }
   }
 
-  async function reviewArticle(id, action, approveButton, rejectButton) {
+  async function reviewArticle(id, action, approveButton, rejectButton, editorialChecklist) {
     if (busy) return;
 
     const verb = action === "approve" ? "aprovar" : "rejeitar";
@@ -621,7 +671,9 @@ if (
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ id: id })
+        body: JSON.stringify(action === "approve"
+          ? { id: id, editorialChecklist: editorialChecklist }
+          : { id: id })
       });
 
       showMessage(
