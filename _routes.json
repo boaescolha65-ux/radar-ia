@@ -4,6 +4,7 @@
     "/*"
   ],
   "exclude": [
+    "/robots.txt",
     "/.well-known/ard.json",
     "/llms.txt",
     "/assets/*",
