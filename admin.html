@@ -553,38 +553,22 @@ function renderArticles(articles) {
       saveButton.textContent = "Salvando...";
 
       try {
-        const response = await apiRequest("/admin/update-article", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    id: article.id,
-    title_pt: titleField.value.trim(),
-    excerpt_pt: excerptField.value.trim(),
-    body_pt: bodyField.value.trim()
-  })
-});
+        const result = await apiRequest("/admin/update-article", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: article.id,
+            title_pt: titleField.value.trim(),
+            excerpt_pt: excerptField.value.trim(),
+            body_pt: bodyField.value.trim()
+          })
+        });
 
-const result = (
-  response && typeof response.json === "function"
-)
-  ? await response.json()
-  : response;
+        if (!result || result.ok !== true) {
+          throw new Error(result?.error || "O servidor não confirmou o salvamento.");
+        }
 
-if (
-  (response && typeof response.json === "function" && !response.ok) ||
-  !result ||
-  result.error ||
-  result.ok === false
-) {
-  throw new Error(
-    result?.error || "Não foi possível salvar as alterações."
-  );
-}
-        alert(
-  "Alterações salvas com sucesso. O status original da notícia foi preservado."
-);
+        alert("Alterações salvas com sucesso. O status original da notícia foi preservado.");
 
         await loadArticles();
 
