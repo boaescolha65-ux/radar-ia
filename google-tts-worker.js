@@ -210,7 +210,18 @@ async function handleSitemap(env) {
       const lastmod = article.published_at ? "<lastmod>" + xmlEscape(new Date(article.published_at).toISOString()) + "</lastmod>" : "";
       return "<url><loc>" + xmlEscape(loc) + "</loc>" + lastmod + "</url>";
     }).join("");
-    return new Response('<?xml version="1.0" encoding="UTF-8"?>' + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://oseuradar.com.br/</loc></url>' + urls + '</urlset>', {
+    const staticPaths = [
+      "/",
+      "/sobre",
+      "/politica-editorial.html",
+      "/checklist-seguranca-digital.html",
+      "/politica-de-privacidade.html",
+      "/termos-de-uso.html"
+    ];
+    const staticUrls = staticPaths.map(path =>
+      "<url><loc>" + xmlEscape("https://oseuradar.com.br" + path) + "</loc></url>"
+    ).join("");
+    return new Response('<?xml version="1.0" encoding="UTF-8"?>' + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + staticUrls + urls + '</urlset>', {
       status: 200, headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=1800" }
     });
   } catch (error) {
