@@ -2381,13 +2381,13 @@ function renderCard(article) {
         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <source src="${escapeHTML(video.src)}">
       </video>
-      <img src="${image}" alt="" loading="lazy"
+      <img src="${image}" alt="" loading="lazy" decoding="async"
         style="display:none"
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   } else {
     media = `
-      <img src="${image}" alt="" loading="lazy"
+      <img src="${image}" alt="" loading="lazy" decoding="async"
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   }
@@ -2441,13 +2441,13 @@ function renderFeatured(article, compact = false) {
         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <source src="${escapeHTML(video.src)}">
       </video>
-      <img src="${image}" alt="" loading="lazy"
+      <img src="${image}" alt="" loading="lazy" decoding="async"
         style="display:none"
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   } else {
     media = `
-      <img src="${image}" alt="" loading="lazy"
+      <img src="${image}" alt="" loading="${compact ? "lazy" : "eager"}" decoding="async" ${compact ? "" : 'fetchpriority="high"'}
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   }
