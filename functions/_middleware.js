@@ -34,7 +34,7 @@ export async function onRequest({ request, next }) {
     "base-uri 'self'",
     "object-src 'none'",
     "require-trusted-types-for 'script'",
-    "trusted-types osr",
+    "trusted-types osr osr-script",
     "frame-ancestors 'self'",
     "form-action 'self' https:",
     `script-src 'nonce-${nonce}' 'strict-dynamic' https:`,
