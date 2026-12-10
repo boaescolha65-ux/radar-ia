@@ -1,0 +1,48 @@
+function createNonce() {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+export async function onRequest({ request, next }) {
+  const response = await next();
+  const contentType = response.headers.get("Content-Type") || "";
+  if (!contentType.toLowerCase().includes("text/html")) return response;
+
+  const nonce = createNonce();
+  const policy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "form-action 'self' https:",
+    `script-src 'nonce-${nonce}' 'strict-dynamic' https:`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "connect-src 'self' https://radar-ia-api.boaescolha65.workers.dev https://*.google.com https://*.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://*.google-analytics.com https://*.fundingchoicesmessages.google.com",
+    "frame-src 'self' https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://fundingchoicesmessages.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+    "media-src 'self' blob: https:",
+    "upgrade-insecure-requests"
+  ].join("; ");
+
+  const headers = new Headers(response.headers);
+  headers.set("Content-Security-Policy", policy);
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  const securedResponse = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+
+  return new HTMLRewriter()
+    .on("script", {
+      element(element) {
+        element.setAttribute("nonce", nonce);
+      }
+    })
+    .transform(securedResponse);
+}
