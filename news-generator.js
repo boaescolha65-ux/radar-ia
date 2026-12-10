@@ -1,3 +1,19 @@
+function titleTokens(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/).filter(token => token.length > 2 &&
+      !/^(com|para|sobre|entre|como|mais|menos|uma|umas|uns|dos|das|que|por|seu|sua|seus|suas|the|and|for|from|with|this|that)$/.test(token));
+}
+
+function titleSimilarity(a, b) {
+  const left = new Set(titleTokens(a));
+  const right = new Set(titleTokens(b));
+  if (!left.size || !right.size) return 0;
+  let intersection = 0;
+  for (const token of left) if (right.has(token)) intersection++;
+  return intersection / (left.size + right.size - intersection);
+}
+
 export async function runNewsGeneration(env) {
   console.log("[NEWS] início da geração", new Date().toISOString());
   if (!env.DB) throw new Error("D1 DB não configurado");
@@ -46,12 +62,23 @@ export async function runNewsGeneration(env) {
   }
   console.log("[NEWS] total de itens RSS", items.length);
   items.sort((a,b) => (Date.parse(b.date)||0) - (Date.parse(a.date)||0));
+  const recentResult = await env.DB.prepare(
+    "SELECT title, title_pt FROM articles WHERE created_at >= datetime('now','-30 days') AND status IN ('published','pending_review','pending') ORDER BY created_at DESC LIMIT 1500"
+  ).all();
+  const recentTitles = (recentResult.results || []).flatMap(row => [row.title, row.title_pt]).filter(Boolean);
   const results = [];
   for (let batch = 0; batch < batchSize; batch++) {
   let item = null;
   for (const x of items) {
     const old = await env.DB.prepare("SELECT id FROM articles WHERE source_url = ? LIMIT 1").bind(x.link).first();
-    if (!old) { item = x; break; }
+    if (old) continue;
+    const duplicate = recentTitles.some(title => titleSimilarity(x.title, title) >= 0.76);
+    if (duplicate) {
+      console.log("[NEWS] pauta semelhante já cadastrada; ignorada", JSON.stringify({title:x.title}));
+      continue;
+    }
+    item = x;
+    break;
   }
   if (!item) { console.log("[NEWS] nenhum artigo novo elegível", JSON.stringify({items:items.length, batch})); break; }
   console.log("[NEWS] artigo selecionado", JSON.stringify({source:item.source,url:item.link,title:item.title}));
@@ -97,10 +124,14 @@ export async function runNewsGeneration(env) {
       pageText = html.replace(/<(script|style|nav|footer)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").slice(0, 14000);
     }
   } catch (e) { console.warn("Falha ao ler matéria original", String(e)); }
+  const evidenceText = pageText.replace(/\s+/g, " ").trim();
+  if (evidenceText.length < 1600) {
+    throw new Error("Fonte original sem conteúdo textual suficiente para apuração (" + evidenceText.length + " caracteres). Notícia não gerada.");
+  }
   try { if (imageUrl) imageUrl = new URL(imageUrl, item.link).href; } catch (_) { imageUrl = ""; }
   if (!(imageUrl.startsWith("http://") || imageUrl.startsWith("https://"))) imageUrl = "";
   console.log("[NEWS] imagem da fonte", JSON.stringify({found:!!imageUrl,url:imageUrl || null}));
-  const prompt = "Você é editor de um veículo jornalístico brasileiro. Produza uma reportagem original em português brasileiro com aproximadamente 800 palavras (faixa desejada: 750 a 850), O título principal da notícia deve ser fornecido exclusivamente no campo JSON title, pois o site já o exibe automaticamente como H1. Não repita o título principal no campo body e nunca use H1 dentro do body. No body, use Markdown simples para subtítulos: uma linha iniciada por # representa H2; duas cerquilhas representam H3; três cerquilhas representam H4. Portanto, o primeiro nível de título dentro do texto é sempre H2, nunca H1. Escreva os parágrafos como texto normal, separados por uma linha em branco. Não escreva tags HTML (<h1>, <h2>, <h3>, <h4>, <p> etc.) nem mostre os marcadores Markdown como texto literal no resultado renderizado. Desenvolva o assunto com profundidade, sem repetir ideias nem alongar artificialmente. Explique o que aconteceu, o contexto, como a tecnologia ou decisão funciona, impactos concretos, limitações, pontos ainda incertos e o que o leitor brasileiro precisa entender. Acrescente análise e síntese próprias somente quando sustentadas pelas informações fornecidas; diferencie claramente fatos, declarações e análise. Use atribuição clara para dados e declarações e preserve nomes, datas e números. Não invente fontes, citações, estatísticas, testes, especialistas, consequências ou detalhes ausentes. Se o material não sustentar uma reportagem responsável nessa extensão, informe isso em vez de preencher lacunas. Não copie nem faça tradução literal da fonte. Evite introduções genéricas, conclusões repetitivas e adjetivação promocional. Classifique cada notícia em exatamente uma categoria: Inteligência Artificial quando o assunto central for IA generativa, modelos de linguagem, aprendizado de máquina, robótica inteligente ou aplicações diretamente baseadas em IA; Tecnologia da Informação para os demais assuntos de tecnologia, como software, aplicativos, dispositivos, hardware, chips, cibersegurança, telecomunicações, internet, infraestrutura, startups e serviços digitais. Não classifique como IA apenas porque a notícia menciona IA incidentalmente. Retorne JSON válido com category, title, excerpt e body em Markdown simples, e category deve conter exatamente Inteligência Artificial ou Tecnologia da Informação.";
+  const prompt = "Você é editor de um veículo jornalístico brasileiro. Produza uma reportagem original em português brasileiro, preferencialmente entre 600 e 750 palavras, mas nunca aumente o texto artificialmente para atingir uma meta. Use exclusivamente os fatos sustentados pelo texto consultado e pelo resumo da fonte fornecida. O título principal deve existir apenas no campo JSON title; não repita H1 no body. No body, use Markdown simples: # para H2, ## para H3 e ### para H4; não use HTML. Estruture a reportagem para responder: o que aconteceu; como funciona ou como ocorreu; qual é o contexto relevante; quem é afetado; o que muda concretamente para o leitor ou para o Brasil quando houver impacto real; quais são as limitações, riscos ou pontos ainda não esclarecidos. Escolha apenas as seções pertinentes ao tema, sem usar subtítulos genéricos ou repetir a mesma ideia. A reportagem precisa oferecer valor além da manchete e do resumo da fonte: explique termos, consequências práticas e contexto com linguagem clara, mas não apresente opinião como fato. Diferencie fatos confirmados, declarações atribuídas e análise. Não copie, não traduza literalmente e não reproduza longos trechos da fonte. Preserve nomes, datas, números e ressalvas. Não invente fontes adicionais, citações, estatísticas, testes, especialistas, cronogramas, preços, funcionalidades ou consequências. Se o material não sustentar uma reportagem original e útil, retorne body vazio e explique a insuficiência no campo excerpt para que a pauta seja descartada. Evite frases promocionais, conclusões vazias, introduções genéricas e parágrafos que apenas repetem a manchete. O excerpt deve resumir o fato e seu principal significado, sem chamadas vagas. Classifique em exatamente uma categoria: Inteligência Artificial para IA generativa, modelos, aprendizado de máquina, robótica inteligente ou aplicações diretamente baseadas em IA; Tecnologia da Informação para os demais temas de tecnologia. Não classifique como IA por mera menção incidental. Retorne JSON válido com category, title, excerpt e body em Markdown simples; category deve ser exatamente Inteligência Artificial ou Tecnologia da Informação.";
   const ai = await fetch(env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
@@ -127,13 +158,26 @@ export async function runNewsGeneration(env) {
   }
   const plain = String(article.body || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
   const wordCount = plain ? plain.split(/\s+/).length : 0;
-  if (!article.title || !article.excerpt || wordCount < 500) throw new Error("Reportagem insuficiente: " + wordCount + " palavras; mínimo de 500. Não gravada.");
-  if (wordCount > 1050) console.warn("[NEWS] reportagem acima da faixa editorial", JSON.stringify({wordCount}));
-  console.log("[NEWS] extensão editorial validada", JSON.stringify({wordCount}));
+  const paragraphs = String(article.body || "").split(/\n\s*\n/).map(part => part.replace(/[#*\s]/g, "").trim()).filter(part => part.length >= 45);
+  const headings = (String(article.body || "").match(/^#{1,3}\s+.+$/gm) || []).length;
+  const excerptLength = String(article.excerpt || "").trim().length;
+  if (!article.title || String(article.title).trim().length < 20 || String(article.title).trim().length > 160) {
+    throw new Error("Título ausente ou fora do padrão editorial. Notícia não gravada.");
+  }
+  if (excerptLength < 80 || excerptLength > 320) throw new Error("Resumo insuficiente ou excessivamente longo. Notícia não gravada.");
+  if (wordCount < 500 || wordCount > 1000 || paragraphs.length < 6 || headings < 2) {
+    throw new Error("Estrutura editorial insuficiente: " + JSON.stringify({wordCount,paragraphs:paragraphs.length,headings}) + ". Notícia não gravada.");
+  }
+  const normalizedParagraphs = paragraphs.map(p => p.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  if (new Set(normalizedParagraphs).size < Math.ceil(normalizedParagraphs.length * 0.8)) {
+    throw new Error("Foram detectados parágrafos repetidos. Notícia não gravada.");
+  }
+  console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs:paragraphs.length,headings,excerptLength,evidenceChars:evidenceText.length}));
   const status = String(env.AUTO_PUBLISH || "false").toLowerCase() === "true" ? "published" : "pending_review";
   const saved = await env.DB.prepare("INSERT INTO articles (category,title,excerpt,body,source_name,source_url,status,created_at,published_at,title_pt,excerpt_pt,body_pt,image_url,video_url) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?,?,?,?,NULL)").bind(category,article.title,article.excerpt,article.body,item.source,item.link,status,article.title,article.excerpt,article.body,imageUrl || null).run();
   const result = { ok: true, id: saved.meta.last_row_id, title: article.title, status: status };
   results.push(result);
+  recentTitles.push(item.title, article.title);
   console.log("[NEWS] notícia gravada no D1", JSON.stringify({batch:batch+1, result}));
   }
   console.log("[NEWS] lote concluído", JSON.stringify({generated:results.length, batchSize}));
