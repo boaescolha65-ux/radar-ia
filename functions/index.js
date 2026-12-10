@@ -97,7 +97,7 @@ function renderFeatured(article, compact = false) {
   const source = String(firstValue(article, ["sourceName", "source_name", "source"]) || "Fonte não informada").trim();
   const date = dateInfo(article);
   const url = articleUrl(article);
-  return '<article class="featured-card">' + renderMedia(article, title, !compact) +
+  return '<article class="featured-card">' + renderMedia(article, title, false) +
     '<a class="featured-content" href="' + escapeHtml(url) + '">' +
     '<span class="featured-tag">' + escapeHtml(category) + '</span><h3>' + escapeHtml(title) + '</h3>' +
     '<div class="featured-meta">' + escapeHtml(source) + ' · ' + escapeHtml(date.label) + '</div></a></article>';
