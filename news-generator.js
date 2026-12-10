@@ -133,7 +133,7 @@ export async function runNewsGeneration(env) {
     }
   } catch (e) { console.warn("Falha ao ler matéria original", String(e)); }
   const evidenceText = pageText.replace(/\s+/g, " ").trim();
-  if (evidenceText.length < 2500 || extractionMetrics.words < 350 || extractionMetrics.paragraphs < 6) {
+  if (evidenceText.length < 2500 || extractionMetrics.words < 350) {
     console.warn("[NEWS] fonte original sem reportagem substancial; pauta ignorada", JSON.stringify({url:item.link,characters:evidenceText.length,...extractionMetrics}));
     skippedLinks.add(item.link);
     batch--;
