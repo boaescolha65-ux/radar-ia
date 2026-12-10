@@ -91,13 +91,13 @@ function renderCard(article) {
     '<a class="article-link" href="' + escapeHtml(url) + '">Ler notícia →</a></div></article>';
 }
 
-function renderFeatured(article, compact = false) {
+function renderFeatured(article, compact = false, priority = false) {
   const title = String(firstValue(article, ["titlePt", "title_pt", "title"]) || "Notícia sem título").trim();
   const category = categoryName(article);
   const source = String(firstValue(article, ["sourceName", "source_name", "source"]) || "Fonte não informada").trim();
   const date = dateInfo(article);
   const url = articleUrl(article);
-  return '<article class="featured-card">' + renderMedia(article, title, false) +
+  return '<article class="featured-card">' + renderMedia(article, title, priority) +
     '<a class="featured-content" href="' + escapeHtml(url) + '">' +
     '<span class="featured-tag">' + escapeHtml(category) + '</span><h3>' + escapeHtml(title) + '</h3>' +
     '<div class="featured-meta">' + escapeHtml(source) + ' · ' + escapeHtml(date.label) + '</div></a></article>';
@@ -136,7 +136,7 @@ export async function onRequest(context) {
   const visible = articles.slice(0, 100).map(summaryArticle);
   const initialPage = visible.slice(0, 12);
   const featured = initialPage.length >= 3
-    ? renderFeatured(initialPage[0]) + '<div class="featured-side">' + renderFeatured(initialPage[1], true) + renderFeatured(initialPage[2], true) + '</div>'
+    ? renderFeatured(initialPage[0], false, true) + '<div class="featured-side">' + renderFeatured(initialPage[1], true) + renderFeatured(initialPage[2], true) + '</div>'
     : "";
   const cards = (initialPage.length >= 3 ? initialPage.slice(3) : initialPage).map(renderCard).join("");
   const fallback = apiAvailable
