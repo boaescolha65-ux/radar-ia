@@ -16,7 +16,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+  <link id="osr-font-preload" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=optional">
+  <script>(function(){var link=document.getElementById("osr-font-preload");if(link)link.addEventListener("load",function(){link.rel="stylesheet";},{once:true});})();</script>
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=optional" rel="stylesheet"></noscript>
 
   <style>
@@ -1967,6 +1968,20 @@ body.about-view #contato {
     const PAGE_SIZE = 12;
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80";
 
+    document.addEventListener("error", function(event) {
+      const target = event.target;
+      if (target instanceof HTMLImageElement && target.hasAttribute("data-osr-fallback")) {
+        target.removeAttribute("data-osr-fallback");
+        if (target.dataset.osrFallback === "hide") { target.style.display = "none"; return; }
+        target.src = FALLBACK_IMAGE;
+      } else if (target instanceof HTMLVideoElement && target.hasAttribute("data-osr-video-fallback")) {
+        target.removeAttribute("data-osr-video-fallback");
+        target.style.display = "none";
+        const fallback = target.nextElementSibling;
+        if (fallback instanceof HTMLImageElement) fallback.style.display = "block";
+      }
+    }, true);
+
     const initialArticle = window.__INITIAL_ARTICLE__ || null;
     const initialArticles = Array.isArray(window.__INITIAL_ARTICLES__) ? window.__INITIAL_ARTICLES__ : [];
 
@@ -2404,17 +2419,17 @@ function renderCard(article) {
   } else if (video?.type === "file") {
     media = `
       <video controls playsinline preload="none"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        data-osr-video-fallback>
         <source src="${escapeHTML(video.src)}">
       </video>
       <img src="${image}" alt="" loading="lazy" decoding="async"
         style="display:none"
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
+        data-osr-fallback="hide">
     `;
   } else {
     media = `
       <img src="${image}" alt="" loading="lazy" decoding="async"
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
+        data-osr-fallback="image">
     `;
   }
 
@@ -2464,18 +2479,18 @@ function renderFeatured(article, compact = false, priority = false) {
   } else if (video?.type === "file") {
     media = `
       <video controls playsinline preload="none"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        data-osr-video-fallback>
         <source src="${escapeHTML(video.src)}">
       </video>
       <img src="${image}" alt="" loading="lazy" decoding="async"
         style="display:none"
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
+        data-osr-fallback="image">
     `;
   } else {
     media = `
       <img src="${image}" alt="" loading="${priority ? "eager" : "lazy"}" decoding="async"
         ${priority ? 'fetchpriority="high"' : ""}
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
+        data-osr-fallback="image">
     `;
   }
 
@@ -2739,7 +2754,7 @@ function renderArticleDetail(article) {
         controls
         playsinline
         preload="metadata"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        data-osr-video-fallback>
         <source src="${escapeHTML(video.src)}">
       </video>
 
@@ -2748,7 +2763,7 @@ function renderArticleDetail(article) {
         src="${image}"
         alt="${title}"
         style="display:none"
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"
+        data-osr-fallback="hide"
       >
     `;
   } else {
@@ -2758,7 +2773,7 @@ function renderArticleDetail(article) {
         src="${image}"
         alt="${title}"
         decoding="async"
-        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"
+        data-osr-fallback="image"
       >
     `;
   }
