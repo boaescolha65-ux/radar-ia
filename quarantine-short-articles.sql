@@ -1,4 +1,10 @@
 -- O Seu Radar — reparo de fonte e quarentena editorial dos 20 registros com corpos entre 68 e 268 caracteres.
+-- Corrige o slug do ID 2199: a página original usa "unfazed", não "unphased".
+UPDATE articles
+SET source_url = 'https://techcrunch.com/2026/11/18/sam-altman-says-his-life-is-so-weird-that-hes-unfazed-by-andrew-garfield-in-upcoming-movie/'
+WHERE id = 2199
+  AND source_url LIKE '%sam-altman-says-his-life-is-so-weird-that-hes-unphased-by-andrew-garfield-in-upcoming-movie%';
+
 -- Corrige a URL truncada do registro 2262 usando o endereço canônico da TechCrunch.
 UPDATE articles
 SET source_url = 'https://techcrunch.com/2026/11/19/apple-may-be-developing-its-own-ai-agent-that-runs-your-mac/'
