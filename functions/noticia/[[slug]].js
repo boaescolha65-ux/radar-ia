@@ -167,6 +167,7 @@ function renderArticle(article, canonical, relatedArticles = []) {
     excerpt ? '<p class="article-subtitle">' + escapeHtml(excerpt) + '</p>' : '',
     '<div class="article-detail-content">' + renderMarkdown(body) + '</div>',
     '<div class="source-box"><strong>Fonte original:</strong> ' + sourceMarkup + '</div>',
+    '<p class="editorial-feedback">Encontrou um erro ou informação desatualizada? <a href="mailto:boaescolha65@gmail.com?subject=' + encodeURIComponent("Correção editorial: " + title) + '">Solicite uma correção</a>.</p>',
     renderRelatedArticles(relatedArticles, article)
   ].join("\n");
 
