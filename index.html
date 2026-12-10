@@ -2026,6 +2026,30 @@ body.about-view #contato {
       })[char]);
     }
 
+    // Política exclusiva para templates internos; dados dinâmicos são escapados antes da montagem.
+    const osrHTMLPolicy = window.trustedTypes
+      ? window.trustedTypes.createPolicy("osr", { createHTML: value => value })
+      : null;
+
+    function setSafeHTML(element, markup) {
+      element.innerHTML = osrHTMLPolicy ? osrHTMLPolicy.createHTML(markup) : markup;
+    }
+
+    function stripMarkupForSpeech(value) {
+      return String(value || "")
+        .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
+        .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/[ \\t]+/g, " ")
+        .trim();
+    }
+
     function firstValue(object, keys) {
       for (const key of keys) {
         const value = object?.[key];
@@ -2534,10 +2558,10 @@ function renderFeatured(article, compact = false, priority = false) {
 
       if (!visible.length) {
         elements.featured.hidden = true;
-        elements.featured.innerHTML = "";
-        elements.grid.innerHTML = state.articles.length
+        setSafeHTML(elements.featured, "");
+        setSafeHTML(elements.grid, state.articles.length
           ? `<div class="state-message"><strong>Nenhuma notícia encontrada.</strong>Tente mudar o filtro ou a palavra pesquisada.</div>`
-          : `<div class="state-message"><strong>Nenhuma publicação disponível.</strong>Novas notícias aparecerão aqui assim que forem disponibilizadas pelo sistema.</div>`;
+          : `<div class="state-message"><strong>Nenhuma publicação disponível.</strong>Novas notícias aparecerão aqui assim que forem disponibilizadas pelo sistema.</div>`);
         elements.loadMore.hidden = true;
         return;
       }
@@ -2546,14 +2570,14 @@ function renderFeatured(article, compact = false, priority = false) {
 
       if (showFeatured) {
         elements.featured.hidden = false;
-        elements.featured.innerHTML =
+        setSafeHTML(elements.featured,
           renderFeatured(page[0], false, true) +
-          `<div class="featured-side">${renderFeatured(page[1], true)}${renderFeatured(page[2], true)}</div>`;
-        elements.grid.innerHTML = page.slice(3).map(renderCard).join("");
+          `<div class="featured-side">${renderFeatured(page[1], true)}${renderFeatured(page[2], true)}</div>`);
+        setSafeHTML(elements.grid, page.slice(3).map(renderCard).join(""));
       } else {
         elements.featured.hidden = true;
-        elements.featured.innerHTML = "";
-        elements.grid.innerHTML = page.map(renderCard).join("");
+        setSafeHTML(elements.featured, "");
+        setSafeHTML(elements.grid, page.map(renderCard).join(""));
       }
 
       elements.loadMore.hidden = visible.length <= state.visibleCount;
@@ -2636,9 +2660,7 @@ function formatAudioTime(seconds) {
 
 function createArticleAudioPlayer(article) {
   const cleanText = (value) => {
-    const holder = document.createElement("div");
-    holder.innerHTML = String(value || "");
-    return (holder.textContent || holder.innerText || "").replace(/(^|\n)\s{0,3}#{1,6}\s+/g, "$1").replace(/\s+/g, " ").trim();
+    return stripMarkupForSpeech(value).replace(/(^|\n)\s{0,3}#{1,6}\s+/g, "$1").replace(/\s+/g, " ").trim();
   };
   const text = [getTitle(article), getExcerpt(article), cleanText(getBody(article))]
     .map(cleanText).filter(Boolean).join(". ");
@@ -2670,7 +2692,7 @@ function setupArticleAudio(article) {
   const button=document.getElementById("audioToggleButton"),speedButton=document.getElementById("audioSpeedButton"),status=document.getElementById("audioStatus"),elapsedLabel=document.getElementById("audioElapsed"),durationLabel=document.getElementById("audioDuration"),seek=document.getElementById("audioSeek"),backButton=document.getElementById("audioBackButton"),forwardButton=document.getElementById("audioForwardButton");
   if(!button||!status||!elapsedLabel||!durationLabel||!seek||!("speechSynthesis" in window)){if(status)status.textContent="Narração nativa não disponível neste navegador.";if(button)button.disabled=true;return;}
   window.articleTtsCleanup?.();
-  const cleanText=value=>{const holder=document.createElement("div");holder.innerHTML=String(value||"");return(holder.textContent||holder.innerText||"").replace(/(^|\n)\s{0,3}#{1,6}\s+/g,"$1").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();};
+  const cleanText=value=>stripMarkupForSpeech(value).replace(/(^|\n)\s{0,3}#{1,6}\s+/g,"$1").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();};
   const text=[getTitle(article),getExcerpt(article),cleanText(getBody(article))].map(cleanText).filter(Boolean).join("\n\n").trim();
   const chunks=[],separators=[];
   const paragraphList=text.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
@@ -2781,7 +2803,7 @@ function renderArticleDetail(article) {
     `;
   }
 
-  elements.articleDetail.innerHTML = `
+  setSafeHTML(elements.articleDetail, `
     <span class="category-tag">${category}</span>
 
     <h1>${title}</h1>
@@ -2822,7 +2844,7 @@ function renderArticleDetail(article) {
     </div>
 
     ${renderRelatedArticles(article)}
-  `;
+  `);
 
   setupArticleAudio(article);
 }   
@@ -2881,7 +2903,7 @@ async function showArticle(id) {
       document.body.classList.add("article-view");
       document.body.classList.remove("about-view");
 
-      elements.articleDetail.innerHTML = `
+      setSafeHTML(elements.articleDetail, `
         <div class="state-message">
           <strong>Não foi possível carregar esta publicação.</strong>
           Ela pode não existir ou não estar disponível publicamente.
@@ -2983,11 +3005,11 @@ async function showArticle(id) {
       elements.retry.hidden = true;
 
       if (!state.articles.length) {
-        elements.grid.innerHTML = `
+        setSafeHTML(elements.grid, `
           <div class="state-message">
             <strong>Carregando notícias...</strong>
             Estamos consultando as publicações disponíveis.
-          </div>`;
+          </div>`);
       }
 
       try {
@@ -3029,11 +3051,11 @@ async function showArticle(id) {
         console.error("Erro ao carregar notícias:", error);
 
         if (!state.articles.length) {
-          elements.grid.innerHTML = `
+          setSafeHTML(elements.grid, `
             <div class="state-message">
               <strong>Não foi possível carregar as notícias.</strong>
               O serviço de publicações não respondeu como esperado. Tente novamente em alguns instantes.
-            </div>`;
+            </div>`);
         }
 
         elements.retry.hidden = false;
