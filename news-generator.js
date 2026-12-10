@@ -173,7 +173,7 @@ export async function runNewsGeneration(env) {
     throw new Error("Foram detectados parágrafos repetidos. Notícia não gravada.");
   }
   console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs:paragraphs.length,headings,excerptLength,evidenceChars:evidenceText.length}));
-  const status = String(env.AUTO_PUBLISH || "false").toLowerCase() === "true" ? "published" : "pending_review";
+  const status = "pending_review"; // Publicação automática desativada: toda pauta exige revisão humana.
   const saved = await env.DB.prepare("INSERT INTO articles (category,title,excerpt,body,source_name,source_url,status,created_at,published_at,title_pt,excerpt_pt,body_pt,image_url,video_url) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?,?,?,?,NULL)").bind(category,article.title,article.excerpt,article.body,item.source,item.link,status,article.title,article.excerpt,article.body,imageUrl || null).run();
   const result = { ok: true, id: saved.meta.last_row_id, title: article.title, status: status };
   results.push(result);
