@@ -275,22 +275,6 @@ export async function onRequest(context) {
     .on("#ogUrl", {
       element(element) { element.setAttribute("content", rendered.canonical); }
     })
-    .on("#recursos", {
-      element(element) {
-        // Nas notícias, os recursos ficam recolhidos em um acesso flutuante discreto.
-        element.setTagName("details");
-        element.setAttribute("class", "resources-popup");
-        element.removeAttribute("id");
-        element.setInnerContent(
-          '<summary aria-label="Abrir Guias e Ferramentas"><span aria-hidden="true">＋</span> Guias e ferramentas</summary>' +
-          '<div class="resources-popup-panel"><span class="resources-popup-kicker">O Seu Radar</span>' +
-          '<h2>Recursos práticos para o seu dia a dia digital</h2>' +
-          '<p>Orientações para usar a tecnologia com mais segurança e autonomia.</p>' +
-          '<a href="/checklist-seguranca-digital.html">Abrir checklist de segurança <span aria-hidden="true">→</span></a></div>',
-          { html: true }
-        );
-      }
-    })
     .on("#homePage", {
       element(element) {
         // A página de artigo não deve conter a listagem nem o hero da homepage.
