@@ -1567,3 +1567,93 @@ body.about-view #contato {
   .osr-consent-panel h2 { font-size: 19px; }
   .osr-consent-actions { display: grid; grid-template-columns: 1fr; }
 }
+
+
+/* Acesso discreto a Guias e Ferramentas nas páginas de notícia. */
+.resources-popup {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  color: #526075;
+  font: 600 12px/1.4 "DM Sans", sans-serif;
+}
+.resources-popup > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid rgba(148, 163, 184, .45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 3px 14px rgba(15, 23, 42, .10);
+  color: #526075;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(8px);
+}
+.resources-popup > summary::-webkit-details-marker { display: none; }
+.resources-popup > summary span {
+  color: #087568;
+  font-size: 15px;
+  line-height: 1;
+}
+.resources-popup > summary:hover,
+.resources-popup[open] > summary {
+  border-color: #b8d5d0;
+  color: #087568;
+}
+.resources-popup > summary:focus-visible {
+  outline: 2px solid #087568;
+  outline-offset: 3px;
+}
+.resources-popup-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 9px);
+  width: min(310px, calc(100vw - 28px));
+  padding: 17px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .16);
+  color: #526075;
+  white-space: normal;
+}
+.resources-popup-kicker {
+  color: #087568;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.resources-popup-panel h2 {
+  margin: 5px 0 7px;
+  color: #17243a;
+  font: 800 16px/1.3 Manrope, sans-serif;
+}
+.resources-popup-panel p {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+}
+.resources-popup-panel a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #087568;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.resources-popup-panel a:hover { text-decoration: underline; }
+@media (max-width: 520px) {
+  .resources-popup { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .resources-popup > summary { min-height: 32px; padding: 6px 10px; font-size: 11px; }
+  .resources-popup-panel { width: min(290px, calc(100vw - 20px)); }
+}
