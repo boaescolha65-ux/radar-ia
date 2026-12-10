@@ -1164,25 +1164,37 @@ function renderFeatured(article, compact = false, priority = false) {
     }
 
 
+function relatedArticleTokens(article) {
+  const excerpt = article?.excerptPt || article?.excerpt_pt || article?.summaryPt ||
+    article?.summary_pt || article?.excerpt || article?.summary || "";
+  const text = (getTitle(article) + " " + excerpt).normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const stop = /^(para|como|sobre|entre|mais|menos|uma|uns|das|dos|que|com|sem|por|seu|sua|seus|suas|the|and|for|from|with|this|that|novo|nova|novos|novas|após|depois|antes|brasil|mundo)$/;
+  return new Set(text.replace(/[^a-z0-9]+/g, " ").split(/\s+/)
+    .filter(token => token.length > 3 && !stop.test(token)));
+}
+
 function getRelatedArticles(article) {
   const currentId = String(getId(article));
   const currentCategory = getCategory(article);
-
   const candidates = state.articles.filter(item =>
-    item &&
-    String(getId(item)) !== currentId &&
-    String(getId(item)).trim() !== ""
+    item && String(getId(item)) !== currentId && String(getId(item)).trim() !== ""
   );
-
-  const sameCategory = candidates.filter(
-    item => getCategory(item) === currentCategory
-  );
-
-  const otherCategories = candidates.filter(
-    item => getCategory(item) !== currentCategory
-  );
-
-  return [...sameCategory, ...otherCategories].slice(0, 3);
+  const currentTokens = relatedArticleTokens(article);
+  const ranked = candidates.map(item => {
+    const tokens = relatedArticleTokens(item);
+    let shared = 0;
+    for (const token of currentTokens) if (tokens.has(token)) shared++;
+    const union = currentTokens.size + tokens.size - shared;
+    const relevance = union ? shared / union : 0;
+    const sameCategory = getCategory(item) === currentCategory;
+    return { item, shared, score: relevance + (sameCategory ? 0.025 : 0), sameCategory };
+  });
+  const relevant = ranked.filter(entry => entry.shared >= 2 && entry.score >= 0.07)
+    .sort((a, b) => b.score - a.score);
+  const fallback = ranked.filter(entry => !relevant.includes(entry))
+    .sort((a, b) => Number(b.sameCategory) - Number(a.sameCategory));
+  return [...relevant, ...fallback].slice(0, 3).map(entry => entry.item);
 }
 
 function renderRelatedArticles(article) {
