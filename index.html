@@ -2037,8 +2037,8 @@ body.about-view #contato {
 
     function stripMarkupForSpeech(value) {
       return String(value || "")
-        .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-        .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
         .replace(/<[^>]*>/g, " ")
         .replace(/&nbsp;/gi, " ")
         .replace(/&amp;/gi, "&")
@@ -2046,7 +2046,7 @@ body.about-view #contato {
         .replace(/&#39;|&apos;/gi, "'")
         .replace(/&lt;/gi, "<")
         .replace(/&gt;/gi, ">")
-        .replace(/[ \\t]+/g, " ")
+        .replace(/[ \t]+/g, " ")
         .trim();
     }
 
@@ -2908,7 +2908,7 @@ async function showArticle(id) {
           <strong>Não foi possível carregar esta publicação.</strong>
           Ela pode não existir ou não estar disponível publicamente.
           <br><br><a class="article-link" href="/">Voltar para o início</a>
-        </div>`;
+        </div>`);
 
       return;
     }
