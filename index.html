@@ -2439,7 +2439,7 @@ function renderCard(article) {
 }
 
  
-function renderFeatured(article, compact = false) {
+function renderFeatured(article, compact = false, priority = false) {
   const id = encodeURIComponent(getId(article));
   const articleUrl = escapeHTML(getArticleUrl(article));
   const title = escapeHTML(getTitle(article));
@@ -2473,7 +2473,8 @@ function renderFeatured(article, compact = false) {
     `;
   } else {
     media = `
-      <img src="${image}" alt="" loading="lazy" decoding="async"
+      <img src="${image}" alt="" loading="${priority ? "eager" : "lazy"}" decoding="async"
+        ${priority ? 'fetchpriority="high"' : ""}
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   }
@@ -2528,7 +2529,7 @@ function renderFeatured(article, compact = false) {
       if (showFeatured) {
         elements.featured.hidden = false;
         elements.featured.innerHTML =
-          renderFeatured(page[0]) +
+          renderFeatured(page[0], false, true) +
           `<div class="featured-side">${renderFeatured(page[1], true)}${renderFeatured(page[2], true)}</div>`;
         elements.grid.innerHTML = page.slice(3).map(renderCard).join("");
       } else {
