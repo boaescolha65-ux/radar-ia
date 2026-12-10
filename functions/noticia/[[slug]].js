@@ -138,6 +138,7 @@ function renderArticle(article, canonical, relatedArticles = []) {
     '<div class="detail-meta"><span>' + escapeHtml(source) + '</span><span aria-hidden="true">·</span><time' +
       (publishedAt ? ' datetime="' + escapeHtml(new Date(publishedAt).toISOString()) + '"' : '') + '>' +
       escapeHtml(dateText) + '</time></div>',
+    '<p class="editorial-byline">Editado e Revisado por: <strong>Cézar Pessoa</strong></p>',
     media,
     excerpt ? '<p class="article-subtitle">' + escapeHtml(excerpt) + '</p>' : '',
     '<div class="article-detail-content">' + renderMarkdown(body) + '</div>',
@@ -155,6 +156,8 @@ function renderArticle(article, canonical, relatedArticles = []) {
     "image": safeImage ? [safeImage] : undefined,
     "mainEntityOfPage": canonical,
     "author": { "@type": "Organization", "name": "O Seu Radar" },
+    "editor": { "@type": "Person", "name": "Cézar Pessoa" },
+    "reviewedBy": { "@type": "Person", "name": "Cézar Pessoa" },
     "publisher": {
       "@type": "Organization",
       "name": "O Seu Radar",
