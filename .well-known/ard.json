@@ -1,0 +1,18 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:oseuradar.com.br:website:news",
+      "displayName": "O Seu Radar — Portal de notícias de tecnologia",
+      "type": "text/html",
+      "url": "https://oseuradar.com.br/",
+      "description": "Portal editorial brasileiro com notícias e informações sobre Inteligência Artificial e Tecnologia da Informação.",
+      "representativeQueries": [
+        "Quais são as notícias recentes sobre inteligência artificial no Brasil?",
+        "Quais são as novidades em tecnologia da informação?",
+        "Encontre notícias publicadas pelo portal O Seu Radar."
+      ],
+      "tags": ["notícias", "tecnologia", "inteligência artificial", "Brasil", "TI"]
+    }
+  ]
+}
