@@ -333,22 +333,7 @@ img{display:block;max-width:100%}
     
 
 
-    <section class="section" id="recursos">
-      <div class="container">
-        <div class="section-heading">
-          <div>
-            <div class="section-kicker">Guias e ferramentas</div>
-            <h2>Recursos práticos para o seu dia a dia digital</h2>
-            <p>Além das notícias, reunimos orientações que ajudam você a aplicar tecnologia com mais segurança e autonomia.</p>
-          </div>
-        </div>
-        <div class="info-panel">
-          <h3>Checklist gratuito de proteção digital</h3>
-          <p>Revise cuidados importantes com senhas, autenticação em duas etapas, links suspeitos, atualizações, alertas de acesso e backups. A ferramenta funciona no próprio navegador e não envia suas marcações ao portal.</p>
-          <a class="button button-primary" href="/checklist-seguranca-digital.html">Abrir checklist de segurança</a>
-        </div>
-      </div>
-    </section>
+
 
   </div>
 
@@ -1449,6 +1434,21 @@ function renderArticleDetail(article) {
     <p class="editorial-feedback">Encontrou um erro ou informação desatualizada? <a href="mailto:boaescolha65@gmail.com?subject=${encodeURIComponent("Correção editorial: " + getTitle(article))}">Solicite uma correção</a>.</p>
 
     ${renderRelatedArticles(article)}
+
+    <section class="section article-guides-tools" id="recursos">
+      <div class="section-heading">
+        <div>
+          <div class="section-kicker">Guias e ferramentas</div>
+          <h2>Recursos práticos para o seu dia a dia digital</h2>
+          <p>Além das notícias, reunimos orientações que ajudam você a aplicar tecnologia com mais segurança e autonomia.</p>
+        </div>
+      </div>
+      <div class="info-panel">
+        <h3>Checklist gratuito de proteção digital</h3>
+        <p>Revise cuidados importantes com senhas, autenticação em duas etapas, links suspeitos, atualizações, alertas de acesso e backups. A ferramenta funciona no próprio navegador e não envia suas marcações ao portal.</p>
+        <a class="button button-primary" href="/checklist-seguranca-digital.html">Abrir checklist de segurança</a>
+      </div>
+    </section>
   `);
 
   setupArticleAudio(article);
