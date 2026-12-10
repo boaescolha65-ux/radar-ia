@@ -33,6 +33,8 @@ export async function onRequest({ request, next }) {
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
+    "require-trusted-types-for 'script'",
+    "trusted-types osr",
     "frame-ancestors 'self'",
     "form-action 'self' https:",
     `script-src 'nonce-${nonce}' 'strict-dynamic' https:`,
