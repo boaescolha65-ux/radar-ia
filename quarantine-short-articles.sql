@@ -1,4 +1,10 @@
--- O Seu Radar — quarentena editorial dos 20 registros com corpos entre 68 e 268 caracteres.
+-- O Seu Radar — reparo de fonte e quarentena editorial dos 20 registros com corpos entre 68 e 268 caracteres.
+-- Corrige a URL truncada do registro 2262 usando o endereço canônico da TechCrunch.
+UPDATE articles
+SET source_url = 'https://techcrunch.com/2026/11/19/apple-may-be-developing-its-own-ai-agent-that-runs-your-mac/'
+WHERE id = 2262
+  AND source_url LIKE '%apple-may-be-developing-its-own-ai-agent-that-runs-%';
+
 -- Executar no D1 somente depois do deploy do PR #25.
 -- Não apaga conteúdo, não altera título/fonte e não muda outros registros.
 UPDATE articles
