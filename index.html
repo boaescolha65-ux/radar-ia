@@ -896,6 +896,9 @@ function getCategory(article) {
       "url": "https://oseuradar.com.br/"
     },
 
+    "editor": { "@type": "Person", "name": "Cézar Pessoa" },
+    "reviewedBy": { "@type": "Person", "name": "Cézar Pessoa" },
+
     "publisher": {
       "@type": "Organization",
       "name": "O Seu Radar",
@@ -1414,6 +1417,8 @@ function renderArticleDetail(article) {
       </time>
     </div>
 
+    <p class="editorial-byline">Editado e Revisado por: <strong>Cézar Pessoa</strong></p>
+
     ${createArticleAudioPlayer(article)}
 
     ${media}
@@ -1440,6 +1445,8 @@ function renderArticleDetail(article) {
       }
 
     </div>
+
+    <p class="editorial-feedback">Encontrou um erro ou informação desatualizada? <a href="mailto:boaescolha65@gmail.com?subject=${encodeURIComponent("Correção editorial: " + getTitle(article))}">Solicite uma correção</a>.</p>
 
     ${renderRelatedArticles(article)}
   `);
