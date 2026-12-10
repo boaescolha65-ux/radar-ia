@@ -4,6 +4,8 @@
     "/*"
   ],
   "exclude": [
+    "/.well-known/ard.json",
+    "/llms.txt",
     "/assets/*",
     "/*.css",
     "/*.js",
