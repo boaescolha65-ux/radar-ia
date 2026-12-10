@@ -244,6 +244,8 @@ export async function onRequest(context) {
     }
   } catch (error) { console.error('Falha ao carregar notícias relacionadas:', error); }
 
+  const resourcesMarkup = '<section class="article-resources" aria-labelledby="articleResourcesTitle"><div class="section-kicker">Guias e ferramentas</div><h2 id="articleResourcesTitle">Recursos práticos para o seu dia a dia digital</h2><p>Além das notícias, reunimos orientações que ajudam você a aplicar tecnologia com mais segurança e autonomia.</p><div class="article-resources-panel"><h3>Checklist gratuito de proteção digital</h3><p>Revise cuidados importantes com senhas, autenticação em duas etapas, links suspeitos, atualizações, alertas de acesso e backups. A ferramenta funciona no próprio navegador e não envia suas marcações ao portal.</p><a class="button button-primary" href="/checklist-seguranca-digital.html">Abrir checklist de segurança</a></div></section>';
+
   const shell = await context.next();
   if (!shell.ok) return shell;
 
@@ -311,7 +313,10 @@ export async function onRequest(context) {
       element(element) { element.setAttribute("class", "article-page visible"); }
     })
     .on("#articleDetail", {
-      element(element) { element.setInnerContent(rendered.articleHtml, { html: true }); }
+      element(element) {
+        element.setInnerContent(rendered.articleHtml, { html: true });
+        element.after(resourcesMarkup, { html: true });
+      }
     })
     .on("#articlesGrid", {
       element(element) {
