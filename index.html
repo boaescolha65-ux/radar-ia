@@ -1312,6 +1312,26 @@ function setupArticleAudio(article) {
   forwardButton?.addEventListener("click",()=>skipBySeconds(10));
   setButton(false);seek.disabled=false;if(backButton)backButton.disabled=false;if(forwardButton)forwardButton.disabled=false;durationLabel.textContent=timeLabel(durationSeconds());status.textContent="Narração pelo navegador · voz disponível no dispositivo";window.addEventListener("pagehide",cleanup,{once:true});
 }
+function getArticleBodyWithoutRepeatedExcerpt(article) {
+  const body = getBody(article);
+  const excerpt = getExcerpt(article);
+  if (!body || !excerpt) return body;
+
+  const blocks = body.replace(/\\r\\n?/g, "\\n").trim().split(/\\n{2,}/);
+  const normalize = value => String(value || "")
+    .replace(/^\\s*#{1,6}\\s*/gm, "")
+    .replace(/[\\*_\x60]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+
+  // Remove somente o primeiro bloco quando ele for igual ao resumo.
+  if (blocks.length && normalize(blocks[0]) === normalize(excerpt)) {
+    return blocks.slice(1).join("\\n\\n").trim();
+  }
+  return body;
+}
+
 function renderArticleDetail(article) {
   const title = escapeHTML(getTitle(article));
   const category = escapeHTML(getCategory(article));
@@ -1319,7 +1339,7 @@ function renderArticleDetail(article) {
   const date = escapeHTML(formatDate(article));
   const image = escapeHTML(getImage(article));
   const excerpt = escapeHTML(getExcerpt(article));
-  const body = renderBody(getBody(article));
+  const body = renderBody(getArticleBodyWithoutRepeatedExcerpt(article));
   const video = getVideo(article);
 
   const publishedDate = getDate(article);
