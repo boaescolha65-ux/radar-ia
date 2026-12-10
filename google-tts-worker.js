@@ -93,6 +93,13 @@ async function handleAdmin(request, env, headers, pathname) {
       return json({ ok: true, script }, 200, headers);
     }
 
+    if (pathname === "/admin/short-articles" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT id, category, title, excerpt, body, source_name, source_url, published_at, LENGTH(TRIM(COALESCE(body,''))) AS body_chars FROM articles WHERE status = 'published' AND LENGTH(TRIM(COALESCE(body,''))) < 300 ORDER BY body_chars ASC, id ASC LIMIT 200"
+      ).all();
+      return json({ count: (result.results || []).length, articles: result.results || [] }, 200, headers);
+    }
+
     // Aplicação explícita e restrita: somente IDs enviados e ainda classificados como IA.
     if (pathname === "/admin/category-audit/apply") {
       if (!Array.isArray(body?.ids) || body.ids.length < 1 || body.ids.length > 500) {
@@ -148,6 +155,20 @@ async function handleAdmin(request, env, headers, pathname) {
       return json({ ok: true, id, status, reviewer: status === "published" ? "Cézar Pessoa" : undefined }, 200, headers);
     }
 
+    if (pathname === "/admin/quarantine-short-articles") {
+      if (!Array.isArray(body?.ids) || body.ids.length < 1 || body.ids.length > 100) {
+        return json({ error: "Envie de 1 a 100 IDs numéricos." }, 400, headers);
+      }
+      const ids = [...new Set(body.ids.map(Number))];
+      if (ids.some(id => !Number.isInteger(id) || id <= 0)) return json({ error: "A lista contém ID inválido." }, 400, headers);
+      const statements = ids.map(id => env.DB.prepare(
+        "UPDATE articles SET status = 'pending_review' WHERE id = ? AND status = 'published' AND LENGTH(TRIM(COALESCE(body,''))) < 300"
+      ).bind(id));
+      const results = await env.DB.batch(statements);
+      const changed = results.reduce((sum, result) => sum + Number(result.meta?.changes || 0), 0);
+      return json({ ok: true, requested: ids.length, moved_to_review: changed, unchanged: ids.length - changed, status: "pending_review" }, 200, headers);
+    }
+
     if (pathname === "/admin/update-image") {
       const id = Number(body?.id);
       const imageUrl = String(body?.image_url ?? "").trim();
@@ -166,6 +187,8 @@ async function handleAdmin(request, env, headers, pathname) {
       const excerpt = String(body?.excerpt_pt ?? "").trim();
       const articleBody = String(body?.body_pt ?? "").trim();
       if (!Number.isInteger(id) || id <= 0 || !title || !articleBody) return json({ error: "ID, título e reportagem são obrigatórios." }, 400, headers);
+      const quality = validateArticleDraft({ title, excerpt, body: articleBody }, { minWords: 500 });
+      if (!quality.valid) return json({ error: "Reportagem reprovada na validação editorial.", issues: quality.issues, metrics: quality.metrics }, 400, headers);
       const result = await env.DB.prepare(
         "UPDATE articles SET title_pt = ?, excerpt_pt = ?, body_pt = ? WHERE id = ?"
       ).bind(title, excerpt, articleBody, id).run();
@@ -182,9 +205,14 @@ async function handleAdmin(request, env, headers, pathname) {
       const sourceUrl = String(body?.sourceUrl ?? "").trim();
       const imageUrl = String(body?.imageUrl ?? "").trim();
       const videoUrl = String(body?.videoUrl ?? "").trim();
-      if (!title || !category || !excerpt || articleBody.length < 500 || !sourceName || !/^https?:\/\//i.test(sourceUrl)) {
-        return json({ error: "Preencha os campos obrigatórios. A reportagem precisa ter pelo menos 500 caracteres e a fonte deve ser uma URL HTTP(S)." }, 400, headers);
+      if (!title || !category || !excerpt || !sourceName || !/^https?:\/\//i.test(sourceUrl)) {
+        return json({ error: "Preencha os campos obrigatórios e informe uma fonte com URL HTTP(S)." }, 400, headers);
       }
+      if (!["Inteligência Artificial", "Tecnologia da Informação"].includes(category)) {
+        return json({ error: "Categoria inválida. Use Inteligência Artificial ou Tecnologia da Informação." }, 400, headers);
+      }
+      const quality = validateArticleDraft({ title, excerpt, body: articleBody }, { minWords: 500 });
+      if (!quality.valid) return json({ error: "Reportagem reprovada na validação editorial.", issues: quality.issues, metrics: quality.metrics }, 400, headers);
       const result = await env.DB.prepare(
         "INSERT INTO articles (category, title, excerpt, body, source_name, source_url, status, created_at, published_at, title_pt, excerpt_pt, body_pt, image_url, video_url) VALUES (?, ?, ?, ?, ?, ?, 'pending_review', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?)"
       ).bind(category, title, excerpt, articleBody, sourceName, sourceUrl, title, excerpt, articleBody, imageUrl || null, videoUrl || null).run();
@@ -230,6 +258,7 @@ async function handleSitemap(env) {
   }
 }
 import { runNewsGeneration } from "./news-generator.js";
+import { validateArticleDraft } from "./article-quality.js";
 import { generateRadarDailyScript } from "./radar-daily.js";
 
 export default {
