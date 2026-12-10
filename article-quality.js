@@ -71,11 +71,14 @@ function extractArticleText(html) {
   const scored = candidates.map(candidate => {
     const paragraphs = candidate.text.split(/\n+/).map(x => x.trim()).filter(x => x.length >= 45);
     const words = candidate.text.split(/\s+/).filter(Boolean).length;
-    const originBonus = candidate.origin === "jsonld.articleBody" ? 1000000 : candidate.origin === "html.article-container" ? 500000 : 0;
-    const score = originBonus + Math.min(candidate.text.length, 18000) + paragraphs.length * 220 + Math.min(words, 2500) * 2;
+    const score = Math.min(candidate.text.length, 18000) + paragraphs.length * 220 + Math.min(words, 2500) * 2;
     return { ...candidate, paragraphs, words, score };
-  }).sort((a, b) => b.score - a.score);
-  const best = scored[0];
+  });
+  const structured = scored.filter(candidate => candidate.origin !== "html.body-fallback");
+  const substantialStructured = structured.filter(candidate => candidate.words >= 350 && candidate.paragraphs.length >= 4);
+  const pool = substantialStructured.length ? substantialStructured : structured.length ? structured : scored;
+  pool.sort((a, b) => b.score - a.score);
+  const best = pool[0];
   if (!best) return { text: "", paragraphs: 0, words: 0, origin: "none" };
   return {
     text: best.text.slice(0, 22000),
