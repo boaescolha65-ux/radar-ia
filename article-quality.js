@@ -71,7 +71,7 @@ function extractArticleText(html) {
   const scored = candidates.map(candidate => {
     const paragraphs = candidate.text.split(/\n+/).map(x => x.trim()).filter(x => x.length >= 45);
     const words = candidate.text.split(/\s+/).filter(Boolean).length;
-    const originBonus = candidate.origin === "jsonld.articleBody" ? 12000 : candidate.origin === "html.article-container" ? 8000 : 0;
+    const originBonus = candidate.origin === "jsonld.articleBody" ? 1000000 : candidate.origin === "html.article-container" ? 500000 : 0;
     const score = originBonus + Math.min(candidate.text.length, 18000) + paragraphs.length * 220 + Math.min(words, 2500) * 2;
     return { ...candidate, paragraphs, words, score };
   }).sort((a, b) => b.score - a.score);
