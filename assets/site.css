@@ -888,6 +888,32 @@ body.about-view #contato {
 
 /* Identificação da fonte — sem link */
 
+.article-page .editorial-byline {
+  margin: 7px 0 18px;
+  color: #526075;
+  font-size: 13px;
+}
+
+.article-page .editorial-byline strong { color: #172033; }
+
+.article-page .editorial-feedback {
+  max-width: 740px;
+  margin: 22px auto 8px;
+  padding: 13px 15px;
+  border-left: 3px solid #087568;
+  border-radius: 0 9px 9px 0;
+  background: #f0f7f6;
+  color: #405267;
+  font-size: 13px;
+}
+
+.article-page .editorial-feedback a {
+  color: #075f58;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .article-page .source-box {
   max-width: 740px;
   margin: 42px auto 0;
