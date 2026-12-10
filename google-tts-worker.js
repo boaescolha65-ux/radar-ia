@@ -187,13 +187,23 @@ async function handleAdmin(request, env, headers, pathname) {
       const excerpt = String(body?.excerpt_pt ?? "").trim();
       const articleBody = String(body?.body_pt ?? "").trim();
       if (!Number.isInteger(id) || id <= 0 || !title || !articleBody) return json({ error: "ID, título e reportagem são obrigatórios." }, 400, headers);
-      const quality = validateArticleDraft({ title, excerpt, body: articleBody }, { minWords: 500 });
-      if (!quality.valid) return json({ error: "Reportagem reprovada na validação editorial.", issues: quality.issues, metrics: quality.metrics }, 400, headers);
-      const result = await env.DB.prepare(
+      if (title.length < 1 || title.length > 300) {
+        return json({ error: "O título deve ter entre 1 e 300 caracteres." }, 400, headers);
+      }
+      if (excerpt.length > 2000) {
+        return json({ error: "O resumo não pode ultrapassar 2.000 caracteres." }, 400, headers);
+      }
+      if (articleBody.length < 1 || articleBody.length > 50000) {
+        return json({ error: "A reportagem deve conter texto e não pode ultrapassar 50.000 caracteres." }, 400, headers);
+      }
+      const existing = await env.DB.prepare(
+        "SELECT id FROM articles WHERE id = ? LIMIT 1"
+      ).bind(id).first();
+      if (!existing) return json({ error: "Notícia não encontrada." }, 404, headers);
+      await env.DB.prepare(
         "UPDATE articles SET title_pt = ?, excerpt_pt = ?, body_pt = ? WHERE id = ?"
       ).bind(title, excerpt, articleBody, id).run();
-      if (!result.meta?.changes) return json({ error: "Notícia não encontrada." }, 404, headers);
-      return json({ ok: true, id }, 200, headers);
+      return json({ ok: true, id, message: "Alterações salvas; status da notícia preservado." }, 200, headers);
     }
 
     if (pathname === "/admin/create-article") {
