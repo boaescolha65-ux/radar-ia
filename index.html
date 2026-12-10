@@ -1594,7 +1594,7 @@ body.about-view #contato {
     })();
   </script>
 
-  <!-- O AdSense é carregado somente depois da escolha de consentimento para anúncios. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593" crossorigin="anonymous"></script>
 
 </head>
 
@@ -3104,20 +3104,6 @@ async function showArticle(id) {
       } catch (_) { return null; }
     }
 
-    function loadAdSense() {
-      if (window.__osrAdSenseLoaded) return;
-      window.__osrAdSenseLoaded = true;
-
-      var script = document.createElement("script");
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593";
-      script.onerror = function () {
-        window.__osrAdSenseLoaded = false;
-      };
-      document.head.appendChild(script);
-    }
-
     function sendConsent(choice) {
       if (typeof window.gtag === "function") {
         window.gtag("consent", "update", {
@@ -3129,9 +3115,6 @@ async function showArticle(id) {
         });
       }
       window.__osrConsent = choice;
-
-      // Só baixa os scripts de publicidade quando o visitante permite anúncios.
-      if (choice.ads === true) loadAdSense();
     }
 
     function hidePanels() {
