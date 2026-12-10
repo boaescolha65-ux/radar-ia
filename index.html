@@ -1596,7 +1596,33 @@ body.about-view #contato {
     })();
   </script>
 
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593" crossorigin="anonymous"></script>
+  <!-- AdSense: carregar após a renderização inicial, sem bloquear a interface nem o estado de consentimento. -->
+  <script>
+    (function () {
+      var started = false;
+      function loadAdSense() {
+        if (started) return;
+        started = true;
+        var script = document.createElement("script");
+        script.async = true;
+        script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593";
+        script.crossOrigin = "anonymous";
+        document.head.appendChild(script);
+      }
+      function scheduleAdSense() {
+        if ("requestIdleCallback" in window) {
+          window.requestIdleCallback(loadAdSense, { timeout: 2500 });
+        } else {
+          window.setTimeout(loadAdSense, 1500);
+        }
+      }
+      if (document.readyState === "complete") {
+        scheduleAdSense();
+      } else {
+        window.addEventListener("load", scheduleAdSense, { once: true });
+      }
+    })();
+  </script>
 
 </head>
 
