@@ -112,11 +112,40 @@ async function handleAdmin(request, env, headers, pathname) {
       const id = Number(body?.id);
       if (!Number.isInteger(id) || id <= 0) return json({ error: "ID inválido." }, 400, headers);
       const status = pathname.endsWith("/approve") ? "published" : "rejected";
-      const result = await env.DB.prepare(
-        "UPDATE articles SET status = ?, published_at = CASE WHEN ? = 'published' THEN COALESCE(published_at, CURRENT_TIMESTAMP) ELSE published_at END WHERE id = ?"
-      ).bind(status, status, id).run();
-      if (!result.meta?.changes) return json({ error: "Notícia não encontrada." }, 404, headers);
-      return json({ ok: true, id, status }, 200, headers);
+      const requiredChecklist = [
+        "sourceVerified",
+        "factsChecked",
+        "originalValue",
+        "claimsSupported",
+        "imageRights",
+        "finalProofread"
+      ];
+      const checklist = body?.editorialChecklist;
+      if (status === "published" &&
+          (!checklist || requiredChecklist.some(key => checklist[key] !== true))) {
+        return json({ error: "A aprovação exige a conclusão de todos os itens do checklist editorial." }, 400, headers);
+      }
+
+      if (status === "published") {
+        await env.DB.prepare(
+          "CREATE TABLE IF NOT EXISTS article_reviews (review_id INTEGER PRIMARY KEY AUTOINCREMENT, article_id INTEGER NOT NULL, reviewer_name TEXT NOT NULL, checklist_json TEXT NOT NULL, reviewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        ).run();
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE articles SET status = ?, published_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN ('pending_review','pending','draft')"
+          ).bind(status, id),
+          env.DB.prepare(
+            "INSERT INTO article_reviews (article_id, reviewer_name, checklist_json) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM articles WHERE id = ? AND status = 'published')"
+          ).bind(id, "Cézar Pessoa", JSON.stringify(checklist), id)
+        ]);
+        if (!results[0]?.meta?.changes) return json({ error: "Notícia pendente não encontrada ou já processada." }, 404, headers);
+      } else {
+        const result = await env.DB.prepare(
+          "UPDATE articles SET status = 'rejected' WHERE id = ? AND status IN ('pending_review','pending','draft')"
+        ).bind(id).run();
+        if (!result.meta?.changes) return json({ error: "Notícia pendente não encontrada ou já processada." }, 404, headers);
+      }
+      return json({ ok: true, id, status, reviewer: status === "published" ? "Cézar Pessoa" : undefined }, 200, headers);
     }
 
     if (pathname === "/admin/update-image") {
