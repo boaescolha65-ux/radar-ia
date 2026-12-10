@@ -31,6 +31,10 @@ export async function onRequest({ request, next }) {
   const headers = new Headers(response.headers);
   headers.set("Content-Security-Policy", policy);
   headers.set("X-Content-Type-Options", "nosniff");
+  // Nonces must never be reused from a shared HTML cache.
+  headers.set("Cache-Control", "private, no-store, no-cache, max-age=0");
+  headers.set("CDN-Cache-Control", "no-store");
+  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
 
   const securedResponse = new Response(response.body, {
     status: response.status,
