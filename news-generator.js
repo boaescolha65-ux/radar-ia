@@ -126,7 +126,10 @@ export async function runNewsGeneration(env) {
           if(src && !/(logo|icon|avatar|pixel|tracking)/i.test(src[1])) { try { imageUrl=new URL(src[1],item.link).href;break; } catch (_) {} }
         }
       }
-      pageText = html.replace(/<(script|style|nav|footer)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").slice(0, 14000);
+      const extracted = extractArticleText(html);
+      pageText = extracted.text;
+      extractionMetrics = { paragraphs: extracted.paragraphs, words: extracted.words, origin: extracted.origin };
+      console.log("[NEWS] extração do corpo da fonte", JSON.stringify({ url: item.link, ...extractionMetrics, characters: pageText.length }));
     }
   } catch (e) { console.warn("Falha ao ler matéria original", String(e)); }
   const evidenceText = pageText.replace(/\s+/g, " ").trim();
