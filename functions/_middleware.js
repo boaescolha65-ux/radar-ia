@@ -10,6 +10,9 @@ export async function onRequest({ request, next }) {
   const response = await next();
   const headers = new Headers(response.headers);
 
+  // Mantém compatibilidade com fluxos legítimos que usam pop-ups.
+  headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+
   // HSTS em todas as respostas HTTPS; rollout inicial curto para validar subdomínios.
   if (new URL(request.url).protocol === "https:") {
     headers.set("Strict-Transport-Security", "max-age=300");
