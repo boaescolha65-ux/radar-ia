@@ -84,6 +84,13 @@ async function handleAdmin(request, env, headers, pathname) {
       ).bind(limit).all();
       return json({ count: (result.results || []).length, articles: result.results || [] }, 200, headers);
     }
+    if (pathname === "/admin/short-articles" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT id, category, title, excerpt, body, source_name, source_url, published_at, LENGTH(TRIM(COALESCE(body,''))) AS body_chars FROM articles WHERE status = 'published' AND LENGTH(TRIM(COALESCE(body,''))) < 300 ORDER BY body_chars ASC, id ASC LIMIT 200"
+      ).all();
+      return json({ count: (result.results || []).length, articles: result.results || [] }, 200, headers);
+    }
+
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
     let body;
     try { body = await request.json(); } catch { return json({ error: "JSON inválido." }, 400, headers); }
@@ -91,13 +98,6 @@ async function handleAdmin(request, env, headers, pathname) {
     if (pathname === "/admin/radar-daily/script") {
       const script = await generateRadarDailyScript(env);
       return json({ ok: true, script }, 200, headers);
-    }
-
-    if (pathname === "/admin/short-articles" && request.method === "GET") {
-      const result = await env.DB.prepare(
-        "SELECT id, category, title, excerpt, body, source_name, source_url, published_at, LENGTH(TRIM(COALESCE(body,''))) AS body_chars FROM articles WHERE status = 'published' AND LENGTH(TRIM(COALESCE(body,''))) < 300 ORDER BY body_chars ASC, id ASC LIMIT 200"
-      ).all();
-      return json({ count: (result.results || []).length, articles: result.results || [] }, 200, headers);
     }
 
     // Aplicação explícita e restrita: somente IDs enviados e ainda classificados como IA.
