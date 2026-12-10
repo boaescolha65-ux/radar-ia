@@ -18,6 +18,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link id="osr-font-preload" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=optional">
   <script>(function(){var link=document.getElementById("osr-font-preload");if(link)link.addEventListener("load",function(){link.rel="stylesheet";},{once:true});})();</script>
+  <script>
+    document.addEventListener("error", function(event) {
+      var target = event.target;
+      if (target instanceof HTMLImageElement && target.hasAttribute("data-osr-fallback")) {
+        var mode = target.getAttribute("data-osr-fallback");
+        target.removeAttribute("data-osr-fallback");
+        if (mode === "hide") { target.style.display = "none"; return; }
+        target.src = "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80";
+      } else if (target instanceof HTMLVideoElement && target.hasAttribute("data-osr-video-fallback")) {
+        target.removeAttribute("data-osr-video-fallback");
+        target.style.display = "none";
+        var fallback = target.nextElementSibling;
+        if (fallback instanceof HTMLImageElement) fallback.style.display = "block";
+      }
+    }, true);
+  </script>
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=optional" rel="stylesheet"></noscript>
 
   <style>
@@ -1968,19 +1984,6 @@ body.about-view #contato {
     const PAGE_SIZE = 12;
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80";
 
-    document.addEventListener("error", function(event) {
-      const target = event.target;
-      if (target instanceof HTMLImageElement && target.hasAttribute("data-osr-fallback")) {
-        target.removeAttribute("data-osr-fallback");
-        if (target.dataset.osrFallback === "hide") { target.style.display = "none"; return; }
-        target.src = FALLBACK_IMAGE;
-      } else if (target instanceof HTMLVideoElement && target.hasAttribute("data-osr-video-fallback")) {
-        target.removeAttribute("data-osr-video-fallback");
-        target.style.display = "none";
-        const fallback = target.nextElementSibling;
-        if (fallback instanceof HTMLImageElement) fallback.style.display = "block";
-      }
-    }, true);
 
     const initialArticle = window.__INITIAL_ARTICLE__ || null;
     const initialArticles = Array.isArray(window.__INITIAL_ARTICLES__) ? window.__INITIAL_ARTICLES__ : [];
