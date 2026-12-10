@@ -8,8 +8,21 @@ function createNonce() {
 
 export async function onRequest({ request, next }) {
   const response = await next();
+  const headers = new Headers(response.headers);
+
+  // HSTS em todas as respostas HTTPS; rollout inicial curto para validar subdomínios.
+  if (new URL(request.url).protocol === "https:") {
+    headers.set("Strict-Transport-Security", "max-age=300");
+  }
+
   const contentType = response.headers.get("Content-Type") || "";
-  if (!contentType.toLowerCase().includes("text/html")) return response;
+  if (!contentType.toLowerCase().includes("text/html")) {
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
+  }
 
   const nonce = createNonce();
   const policy = [
@@ -28,7 +41,6 @@ export async function onRequest({ request, next }) {
     "upgrade-insecure-requests"
   ].join("; ");
 
-  const headers = new Headers(response.headers);
   headers.set("Content-Security-Policy", policy);
   headers.set("X-Content-Type-Options", "nosniff");
   // Nonces must never be reused from a shared HTML cache.
