@@ -167,6 +167,7 @@ export async function runNewsGeneration(env) {
     const aiSignals = /\b(intelig[eê]ncia artificial|intelig[eê]ncias artificiais|ia generativa|generative ai|artificial intelligence|machine learning|aprendizado de m[aá]quina|deep learning|modelo de linguagem|large language model|\bllm\b|chatgpt|gemini|claude|gpt[-\s]?\d|copilot|agente de ia|ai agent)\b/i;
     category = aiSignals.test(classificationText) ? "Inteligência Artificial" : "Tecnologia da Informação";
   }
+  const excerptLength = String(article.excerpt || "").trim().length;
   const quality = validateArticleDraft(article, { minWords: 500 });
   if (!quality.valid) {
     throw new Error("Validação editorial reprovada: " + quality.issues.join("; ") + ". Métricas: " + JSON.stringify(quality.metrics) + ". Notícia não gravada.");
