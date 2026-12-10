@@ -87,13 +87,37 @@ function slugifyTitle(value) {
   return String(value || 'noticia').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+function relatedTokens(article) {
+  const text = [
+    firstValue(article, ['titlePt', 'title_pt', 'title']),
+    firstValue(article, ['excerptPt', 'excerpt_pt', 'excerpt'])
+  ].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const stop = /^(para|como|sobre|entre|mais|menos|uma|uns|das|dos|que|com|sem|por|seu|sua|seus|suas|the|and|for|from|with|this|that|news|novo|nova|novos|novas|após|depois|antes|brasil|mundo)$/;
+  return new Set(text.replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter(token => token.length > 3 && !stop.test(token)));
+}
+
+function relatedScore(left, right) {
+  let shared = 0;
+  for (const token of left) if (right.has(token)) shared++;
+  const union = left.size + right.size - shared;
+  return { shared, score: union ? shared / union : 0 };
+}
+
 function renderRelatedArticles(articles, currentArticle) {
   const currentId = String(currentArticle.id);
   const currentCategory = String(firstValue(currentArticle, ['category', 'categoria']) || '');
   const candidates = (Array.isArray(articles) ? articles : []).filter(item => item && String(item.id) !== currentId && item.status === 'published');
-  const same = candidates.filter(item => String(firstValue(item, ['category', 'categoria']) || '') === currentCategory);
-  const other = candidates.filter(item => String(firstValue(item, ['category', 'categoria']) || '') !== currentCategory);
-  const related = [...same, ...other].slice(0, 3);
+  const currentTokens = relatedTokens(currentArticle);
+  const scored = candidates.map(item => {
+    const relevance = relatedScore(currentTokens, relatedTokens(item));
+    const sameCategory = String(firstValue(item, ['category', 'categoria']) || '') === currentCategory;
+    return { item, score: relevance.score + (sameCategory ? 0.025 : 0), shared: relevance.shared, sameCategory };
+  });
+  const relevant = scored.filter(entry => entry.shared >= 2 && entry.score >= 0.07)
+    .sort((a, b) => b.score - a.score);
+  const fallback = scored.filter(entry => !relevant.includes(entry))
+    .sort((a, b) => Number(b.sameCategory) - Number(a.sameCategory));
+  const related = [...relevant, ...fallback].slice(0, 3).map(entry => entry.item);
   if (!related.length) return '';
   const cards = related.map(item => {
     const title = String(firstValue(item, ['titlePt', 'title_pt', 'title']) || 'Notícia').trim();
