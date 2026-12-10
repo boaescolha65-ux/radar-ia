@@ -222,10 +222,11 @@
     .hero h1 {
       max-width: 740px;
       margin: 19px 0;
-      font-family: Manrope, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: clamp(38px, 6vw, 66px);
       line-height: 1.08;
-      letter-spacing: -2.8px;
+      letter-spacing: -2.4px;
+      font-weight: 800;
     }
 
     .hero h1 span { color: var(--teal); }
@@ -1726,6 +1727,7 @@ body.about-view #contato {
           <div class="articles-grid" id="articlesGrid" aria-live="polite"></div>
 
           <div class="load-more-wrap">
+            <button class="button button-dark" id="loadMoreButton" type="button" hidden>Carregar mais notícias</button>
             <button class="button button-dark" id="retryButton" type="button" hidden>Recarregar notícias</button>
           </div>
         </div>
@@ -1936,6 +1938,7 @@ body.about-view #contato {
 
     const API_URL = "https://radar-ia-api.boaescolha65.workers.dev/api/articles.json?limit=100";
     const REFRESH_INTERVAL = 15 * 60 * 1000;
+    const PAGE_SIZE = 12;
     const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80";
 
     const initialArticle = window.__INITIAL_ARTICLE__ || null;
@@ -1946,7 +1949,10 @@ body.about-view #contato {
       filter: "Todos",
       search: "",
       loading: false,
-      lastLoaded: null
+      lastLoaded: null,
+      visibleCount: PAGE_SIZE,
+      hasInitialData: initialArticles.length > 0,
+      initialRefreshSkipped: false
     };
 
     const elements = {
@@ -1959,6 +1965,7 @@ body.about-view #contato {
       filters: document.getElementById("filters"),
       search: document.getElementById("searchInput"),
       retry: document.getElementById("retryButton"),
+      loadMore: document.getElementById("loadMoreButton"),
       ticker: document.getElementById("tickerText"),
       lastUpdate: document.getElementById("lastUpdate"),
       nav: document.getElementById("mainNav"),
@@ -2478,15 +2485,15 @@ function renderFeatured(article, compact = false) {
 
     function renderArticles() {
       const visible = getVisibleArticles();
+      const page = visible.slice(0, state.visibleCount);
 
       if (!visible.length) {
         elements.featured.hidden = true;
         elements.featured.innerHTML = "";
-
         elements.grid.innerHTML = state.articles.length
           ? `<div class="state-message"><strong>Nenhuma notícia encontrada.</strong>Tente mudar o filtro ou a palavra pesquisada.</div>`
           : `<div class="state-message"><strong>Nenhuma publicação disponível.</strong>Novas notícias aparecerão aqui assim que forem disponibilizadas pelo sistema.</div>`;
-
+        elements.loadMore.hidden = true;
         return;
       }
 
@@ -2495,14 +2502,19 @@ function renderFeatured(article, compact = false) {
       if (showFeatured) {
         elements.featured.hidden = false;
         elements.featured.innerHTML =
-          renderFeatured(visible[0]) +
-          `<div class="featured-side">${renderFeatured(visible[1], true)}${renderFeatured(visible[2], true)}</div>`;
-
-        elements.grid.innerHTML = visible.slice(3).map(renderCard).join("");
+          renderFeatured(page[0]) +
+          `<div class="featured-side">${renderFeatured(page[1], true)}${renderFeatured(page[2], true)}</div>`;
+        elements.grid.innerHTML = page.slice(3).map(renderCard).join("");
       } else {
         elements.featured.hidden = true;
         elements.featured.innerHTML = "";
-        elements.grid.innerHTML = visible.map(renderCard).join("");
+        elements.grid.innerHTML = page.map(renderCard).join("");
+      }
+
+      elements.loadMore.hidden = visible.length <= state.visibleCount;
+      if (!elements.loadMore.hidden) {
+        const remaining = visible.length - state.visibleCount;
+        elements.loadMore.textContent = `Carregar mais notícias (${Math.min(PAGE_SIZE, remaining)})`;
       }
     }
 
@@ -2780,7 +2792,11 @@ async function showArticle(id) {
     item => String(getId(item)) === articleId
   );
 
-  if (!article) {
+  const hasFullBody = item => Boolean(String(firstValue(item, [
+    "bodyPt", "body_pt", "contentPt", "content_pt", "body", "content"
+  ]) || "").trim());
+
+  if (!article || !hasFullBody(article)) {
     try {
       const response = await fetch(
         `${API_URL.split("?")[0]}?id=${encodeURIComponent(articleId)}`,
@@ -2914,6 +2930,10 @@ async function showArticle(id) {
 
     async function refreshArticles() {
       if (state.loading) return;
+      if (state.hasInitialData && !state.initialRefreshSkipped) {
+        state.initialRefreshSkipped = true;
+        return;
+      }
       state.loading = true;
       elements.retry.hidden = true;
 
@@ -2983,6 +3003,7 @@ async function showArticle(id) {
       if (!button) return;
 
       state.filter = button.dataset.filter;
+      state.visibleCount = PAGE_SIZE;
 
       elements.filters.querySelectorAll(".filter-button").forEach(item => {
         item.classList.toggle("active", item === button);
@@ -2993,6 +3014,12 @@ async function showArticle(id) {
 
     elements.search.addEventListener("input", event => {
       state.search = event.target.value.trim();
+      state.visibleCount = PAGE_SIZE;
+      renderArticles();
+    });
+
+    elements.loadMore.addEventListener("click", () => {
+      state.visibleCount += PAGE_SIZE;
       renderArticles();
     });
 
