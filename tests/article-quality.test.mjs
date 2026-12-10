@@ -14,7 +14,7 @@ const paragraphThemes = [
 ];
 const articleBody = `# Uma mudança na rotina empresarial
 
-${paragraphThemes.map((p, i) => `${i === 3 ? "## O que muda na prática\\n\\n" : ""}${p.repeat(9)}`).join("\\n\\n")}`;
+${paragraphThemes.map((p, i) => `${i === 3 ? "## O que muda na prática\n\n" : ""}${p.repeat(9)}`).join("\n\n")}`;
 
 test("prefere o corpo de article ao texto de navegação da página", () => {
   const paragraphs = Array.from({ length: 8 }, (_, i) =>
