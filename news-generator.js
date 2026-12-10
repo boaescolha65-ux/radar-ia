@@ -66,10 +66,12 @@ export async function runNewsGeneration(env) {
     "SELECT title, title_pt FROM articles WHERE created_at >= datetime('now','-30 days') AND status IN ('published','pending_review','pending') ORDER BY created_at DESC LIMIT 1500"
   ).all();
   const recentTitles = (recentResult.results || []).flatMap(row => [row.title, row.title_pt]).filter(Boolean);
+  const skippedLinks = new Set();
   const results = [];
   for (let batch = 0; batch < batchSize; batch++) {
   let item = null;
   for (const x of items) {
+    if (skippedLinks.has(x.link)) continue;
     const old = await env.DB.prepare("SELECT id FROM articles WHERE source_url = ? LIMIT 1").bind(x.link).first();
     if (old) continue;
     const duplicate = recentTitles.some(title => titleSimilarity(x.title, title) >= 0.76);
@@ -126,7 +128,10 @@ export async function runNewsGeneration(env) {
   } catch (e) { console.warn("Falha ao ler matéria original", String(e)); }
   const evidenceText = pageText.replace(/\s+/g, " ").trim();
   if (evidenceText.length < 1600) {
-    throw new Error("Fonte original sem conteúdo textual suficiente para apuração (" + evidenceText.length + " caracteres). Notícia não gerada.");
+    console.warn("[NEWS] fonte original sem conteúdo suficiente; pauta ignorada", JSON.stringify({url:item.link,characters:evidenceText.length}));
+    skippedLinks.add(item.link);
+    batch--;
+    continue;
   }
   try { if (imageUrl) imageUrl = new URL(imageUrl, item.link).href; } catch (_) { imageUrl = ""; }
   if (!(imageUrl.startsWith("http://") || imageUrl.startsWith("https://"))) imageUrl = "";
