@@ -1567,3 +1567,17 @@ body.about-view #contato {
   .osr-consent-panel h2 { font-size: 19px; }
   .osr-consent-actions { display: grid; grid-template-columns: 1fr; }
 }
+
+/* Guias e ferramentas posicionados depois do cartão da notícia. */
+.article-page .article-resources { max-width: 900px; margin: 22px auto 48px; padding: 26px 30px; border: 1px solid #e9edf2; border-radius: 12px; background: #fff; }
+.article-page .article-resources .section-kicker { margin-bottom: 8px; color: #087f72; font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+.article-page .article-resources h2 { margin: 0 0 10px; color: #202b3c; font-family: Manrope, sans-serif; font-size: 23px; line-height: 1.25; }
+.article-page .article-resources > p { margin: 0 0 18px; color: #687589; font-size: 13px; }
+.article-page .article-resources-panel { padding: 18px 20px; border: 1px solid #e5eaf1; border-radius: 10px; background: #f8fafc; }
+.article-page .article-resources-panel h3 { margin: 0 0 8px; color: #172033; font-size: 16px; }
+.article-page .article-resources-panel p { margin: 0 0 14px; color: #687589; font-size: 13px; line-height: 1.65; }
+@media (max-width: 700px) {
+  .article-page .article-resources { margin: 16px 12px 32px; padding: 21px 18px; border-radius: 9px; }
+  .article-page .article-resources h2 { font-size: 20px; }
+  .article-page .article-resources-panel { padding: 16px; }
+}
