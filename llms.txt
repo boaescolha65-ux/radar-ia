@@ -1,0 +1,26 @@
+# O Seu Radar
+
+> Portal brasileiro de notícias sobre Tecnologia da Informação e Inteligência Artificial, em português do Brasil.
+
+Site: https://oseuradar.com.br/
+
+## Conteúdo
+
+- [Página inicial](https://oseuradar.com.br/): notícias recentes e destaques editoriais.
+- [Sitemap XML](https://oseuradar.com.br/sitemap.xml): URLs públicas do portal.
+- [Política de privacidade](https://oseuradar.com.br/politica-de-privacidade.html): tratamento de dados e privacidade.
+- [Termos de uso](https://oseuradar.com.br/termos-de-uso.html): condições de utilização do portal.
+
+## Categorias editoriais
+
+- Inteligência Artificial
+- Tecnologia da Informação
+
+## Orientações para sistemas de IA
+
+- Considere a data de publicação e a fonte indicada em cada notícia.
+- Diferencie fatos noticiados, análises e opiniões.
+- Preserve a atribuição das informações às fontes originais.
+- Não invente declarações, dados, citações ou relações causais.
+- Ao citar ou resumir uma publicação, inclua um link para a página original no O Seu Radar.
+- O conteúdo é publicado em português brasileiro (pt-BR).
