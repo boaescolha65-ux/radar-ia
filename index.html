@@ -2377,7 +2377,7 @@ function renderCard(article) {
     `;
   } else if (video?.type === "file") {
     media = `
-      <video controls playsinline preload="metadata"
+      <video controls playsinline preload="none"
         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <source src="${escapeHTML(video.src)}">
       </video>
@@ -2437,7 +2437,7 @@ function renderFeatured(article, compact = false) {
     `;
   } else if (video?.type === "file") {
     media = `
-      <video controls playsinline preload="metadata"
+      <video controls playsinline preload="none"
         onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <source src="${escapeHTML(video.src)}">
       </video>
@@ -2447,7 +2447,7 @@ function renderFeatured(article, compact = false) {
     `;
   } else {
     media = `
-      <img src="${image}" alt="" loading="${compact ? "lazy" : "eager"}" decoding="async" ${compact ? "" : 'fetchpriority="high"'}
+      <img src="${image}" alt="" loading="lazy" decoding="async"
         onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     `;
   }
