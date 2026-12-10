@@ -12,6 +12,7 @@ export async function onRequest({ request, next }) {
 
   // Mantém compatibilidade com fluxos legítimos que usam pop-ups.
   headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
 
   // HSTS em todas as respostas HTTPS; rollout inicial curto para validar subdomínios.
   if (new URL(request.url).protocol === "https:") {
