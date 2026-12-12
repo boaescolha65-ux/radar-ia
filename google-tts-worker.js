@@ -210,7 +210,7 @@ async function handleAdmin(request, env, headers, pathname) {
       const title = String(body?.title ?? "").trim();
       const category = String(body?.category ?? "").trim();
       const excerpt = String(body?.excerpt ?? "").trim();
-      const articleBody = String(body?.body ?? "").trim();
+      const articleBody = normalizeArticleMarkdown(body?.body ?? "");
       const sourceName = String(body?.sourceName ?? "").trim();
       const sourceUrl = String(body?.sourceUrl ?? "").trim();
       const imageUrl = String(body?.imageUrl ?? "").trim();
@@ -268,7 +268,7 @@ async function handleSitemap(env) {
   }
 }
 import { runNewsGeneration } from "./news-generator.js";
-import { validateArticleDraft } from "./article-quality.js";
+import { validateArticleDraft, normalizeArticleMarkdown } from "./article-quality.js";
 import { generateRadarDailyScript } from "./radar-daily.js";
 
 export default {
