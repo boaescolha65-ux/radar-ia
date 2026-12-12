@@ -169,7 +169,7 @@ export async function runNewsGeneration(env) {
   }
   article.body = normalizeArticleMarkdown(article.body);
   const excerptLength = String(article.excerpt || "").trim().length;
-  article.body = normalizeArticleMarkdown(article.body);\n  article.body = normalizeArticleMarkdown(article.body);\n  const quality = validateArticleDraft(article, { minWords: 500 });
+  const quality = validateArticleDraft(article, { minWords: 500 });
   if (!quality.valid) {
     throw new Error("Validação editorial reprovada: " + quality.issues.join("; ") + ". Métricas: " + JSON.stringify(quality.metrics) + ". Notícia não gravada.");
   }
