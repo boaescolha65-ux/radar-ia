@@ -1,4 +1,6 @@
-import { normalizeArticleMarkdown } from "../../article-quality.js";\n\nconst API_BASE = "https://radar-ia-api.boaescolha65.workers.dev/api/articles.json";
+import { normalizeArticleMarkdown } from "../../article-quality.js";
+
+const API_BASE = "https://radar-ia-api.boaescolha65.workers.dev/api/articles.json";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
