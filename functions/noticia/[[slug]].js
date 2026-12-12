@@ -27,7 +27,7 @@ function renderInline(text) {
 }
 
 function renderMarkdown(markdown) {
-  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = normalizeArticleMarkdown(markdown).split("\n");
   const output = [];
   let paragraph = [];
   let listType = null;
