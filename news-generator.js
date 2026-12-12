@@ -168,7 +168,7 @@ export async function runNewsGeneration(env) {
     category = aiSignals.test(classificationText) ? "Inteligência Artificial" : "Tecnologia da Informação";
   }
   article.body = normalizeArticleMarkdown(article.body);\n  const excerptLength = String(article.excerpt || "").trim().length;
-  article.body = normalizeArticleMarkdown(article.body);\n  const quality = validateArticleDraft(article, { minWords: 500 });
+  article.body = normalizeArticleMarkdown(article.body);\n  article.body = normalizeArticleMarkdown(article.body);\n  const quality = validateArticleDraft(article, { minWords: 500 });
   if (!quality.valid) {
     throw new Error("Validação editorial reprovada: " + quality.issues.join("; ") + ". Métricas: " + JSON.stringify(quality.metrics) + ". Notícia não gravada.");
   }
