@@ -159,7 +159,8 @@ export function isPromotionalProductContent(article) {
   if (paragraphs.length < 6) issues.push("menos de seis parágrafos substanciais");
   if (headings < 2) issues.push("menos de dois subtítulos Markdown");
   if (/[^\n]\n#{1,3}\s/m.test(body) || /#{1,3}\s+[^\n]+\n[^\n]/.test(body)) issues.push("subtítulos devem ficar sozinhos na linha, com uma linha em branco antes e depois");
-  const questionHeadings = body.split("\n").filter(line => /^#{1,3}\s+/.test(line) && QUESTION_HEADING.test(line.replace(/^#{1,3}\s+/, "")));\n  if (questionHeadings.some(line => !/[?？]$/.test(line.trim()))) issues.push("subtítulo formulado como pergunta sem ponto de interrogação");
+  const questionHeadings = body.split("\n").filter(line => /^#{1,3}\s+/.test(line) && QUESTION_HEADING.test(line.replace(/^#{1,3}\s+/, "")));
+  if (questionHeadings.some(line => !/[?？]$/.test(line.trim()))) issues.push("subtítulo formulado como pergunta sem ponto de interrogação");
   if (portugueseRatio < 0.035) issues.push("idioma português não confirmado");
   if (new Set(normalized).size < Math.ceil(normalized.length * 0.8)) issues.push("parágrafos repetidos");
   if (excerpt && plain.toLowerCase().replace(/\s+/g, " ").includes(excerpt.toLowerCase().slice(0, 100))) {
