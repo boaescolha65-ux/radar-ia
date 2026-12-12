@@ -138,57 +138,9 @@ img{display:block;max-width:100%}
     })();
   </script>
 
-  <!-- AdSense: carregar após a renderização inicial, sem bloquear a interface nem o estado de consentimento. -->
-  <script>
-    (function () {
-      var started = false;
-      function loadAdSense() {
-        if (started) return;
-        started = true;
-        var script = document.createElement("script");
-        script.async = true;
-        var adsenseUrl = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593";
-        if (window.trustedTypes) {
-          try {
-            var policy = window.trustedTypes.createPolicy("osr-script", {
-              createScriptURL: function (value) {
-                var url = new URL(value);
-                if (
-                  url.origin !== "https://pagead2.googlesyndication.com" ||
-                  url.pathname !== "/pagead/js/adsbygoogle.js" ||
-                  url.searchParams.get("client") !== "ca-pub-1493087992822593"
-                ) {
-                  throw new TypeError("URL de script não autorizada");
-                }
-                return url.href;
-              }
-            });
-            script.src = policy.createScriptURL(adsenseUrl);
-          } catch (error) {
-            console.error("Não foi possível criar a URL confiável do AdSense.", error);
-            started = false;
-            return;
-          }
-        } else {
-          script.src = adsenseUrl;
-        }
-        script.crossOrigin = "anonymous";
-        document.head.appendChild(script);
-      }
-      function scheduleAdSense() {
-        if ("requestIdleCallback" in window) {
-          window.requestIdleCallback(loadAdSense, { timeout: 2500 });
-        } else {
-          window.setTimeout(loadAdSense, 1500);
-        }
-      }
-      if (document.readyState === "complete") {
-        scheduleAdSense();
-      } else {
-        window.addEventListener("load", scheduleAdSense, { once: true });
-      }
-    })();
-  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1493087992822593"
+       crossorigin="anonymous"></script>
 
 </head>
 
