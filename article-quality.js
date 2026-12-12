@@ -88,9 +88,58 @@ function extractArticleText(html) {
   };
 }
 
-export function validateArticleDraft(article, options = {}) {
+
+
+const QUESTION_HEADING = /^(?:o que|como|por que|porque|para que|quando|onde|quem|qual|quais|quanto|quantos|quantas|é possível|vale a pena|há|existe|existem)\\b/i;
+
+/**
+ * Normaliza a estrutura Markdown antes de salvar ou renderizar uma reportagem.
+ * H1 do artigo fica no campo title; no corpo, #/##/### representam H2/H3/H4.
+ */
+export function normalizeArticleMarkdown(value) {
+  let source = String(value || "").replace(/\\r\\n?/g, "\\n").trim();
+  if (!source) return "";
+  // Se o modelo inserir um subtítulo no fim de um parágrafo, separa-o em linha própria.
+  source = source.replace(/([^\\n])\\s+(#{1,3}\\s+[^\\n#][^\\n]*)/g, "$1\\n\\n$2");
+  const lines = source.split("\\n");
+  const output = [];
+  for (let raw of lines) {
+    let line = raw.trim();
+    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    if (heading) {
+      let text = heading[2].trim().replace(/\\s+#+\\s*$/, "");
+      if (QUESTION_HEADING.test(text) && !/[?？]$/.test(text)) text += "?";
+      if (output.length && output[output.length - 1] !== "") output.push("");
+      output.push(heading[1] + " " + text);
+      output.push("");
+      continue;
+    }
+    output.push(line);
+  }
+  return output.join("\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+}
+
+const PROMOTIONAL_PATTERNS = [
+  /compre agora|garanta o seu|adquira já|saiba onde comprar|disponível para compra|acesse a loja|faça seu pedido/i,
+  /conheça (?:o|a|os|as) novo(?:s|as)? (?:smartphone|celular|aparelho|produto|modelo)/i,
+  /oferta por tempo limitado|condição especial|promoção imperdível|cupom de desconto/i,
+  /preço sugerido de|preço promocional|parcelamento em até|frete grátis/i,
+  /design premium|experiência incrível|desempenho excepcional|revolucionário|inovador e poderoso/i
+];
+
+export function isPromotionalProductContent(article) {
+  const title = String(article?.title || "");
+  const excerpt = String(article?.excerpt || "");
+  const body = String(article?.body || "");
+  const text = (title + "\\n" + excerpt + "\\n" + body).toLowerCase();
+  const hits = PROMOTIONAL_PATTERNS.filter(pattern => pattern.test(text)).length;
+  const productFocus = /smartphone|celular|tablet|notebook|fone de ouvido|rel[oó]gio inteligente|televisor|tv|produto|aparelho|dispositivo/i.test(title + " " + excerpt);
+  const directSales = /compre agora|garanta o seu|adquira já|saiba onde comprar|acesse a loja|faça seu pedido|cupom de desconto/i.test(text);
+  return directSales || (productFocus && hits >= 2);
+}
+\nexport function validateArticleDraft(article, options = {}) {
   const minWords = Number(options.minWords || 500);
-  const body = String(article?.body || "").trim();
+  const body = normalizeArticleMarkdown(article?.body || "");
   const excerpt = String(article?.excerpt || "").trim();
   const title = String(article?.title || "").trim();
   const plain = cleanHtmlText(body.replace(/^#{1,6}\s+/gm, ""));
@@ -101,13 +150,13 @@ export function validateArticleDraft(article, options = {}) {
   const normalized = paragraphs.map(p => p.toLowerCase().replace(/[^a-z0-9áàâãéêíóôõúç]+/gi, " ").trim());
   const portugueseSignals = words.filter(word => PORTUGUESE_MARKERS.has(word.toLowerCase().replace(/[.,;:!?()[\]{}"'“”‘’]/g, ""))).length;
   const portugueseRatio = words.length ? portugueseSignals / words.length : 0;
-  const issues = [];
+  const issues = [];\n  if (isPromotionalProductContent({ ...article, body })) issues.push("conteúdo predominantemente promocional ou orientado à venda de produto");
   if (title.length < 20 || title.length > 160) issues.push("título ausente ou fora do limite de 20 a 160 caracteres");
   if (excerpt.length < 80 || excerpt.length > 320) issues.push("resumo fora do limite de 80 a 320 caracteres");
   if (words.length < minWords) issues.push("reportagem abaixo de " + minWords + " palavras");
   if (plain.length < 2800) issues.push("corpo abaixo de 2.800 caracteres");
   if (paragraphs.length < 6) issues.push("menos de seis parágrafos substanciais");
-  if (headings < 2) issues.push("menos de dois subtítulos Markdown");
+  if (headings < 2) issues.push("menos de dois subtítulos Markdown");\n  if (/[^\\n]\\n#{1,3}\\s/m.test(body) || /#{1,3}\\s+[^\\n]+\\n[^\\n]/.test(body)) issues.push("subtítulos devem ficar sozinhos na linha, com uma linha em branco antes e depois");\n  const questionHeadings = body.split("\\n").filter(line => /^#{1,3}\\s+/.test(line) && QUESTION_HEADING.test(line.replace(/^#{1,3}\\s+/, "")));\n  if (questionHeadings.some(line => !/[?？]$/.test(line.trim()))) issues.push("subtítulo formulado como pergunta sem ponto de interrogação");
   if (portugueseRatio < 0.035) issues.push("idioma português não confirmado");
   if (new Set(normalized).size < Math.ceil(normalized.length * 0.8)) issues.push("parágrafos repetidos");
   if (excerpt && plain.toLowerCase().replace(/\s+/g, " ").includes(excerpt.toLowerCase().slice(0, 100))) {
