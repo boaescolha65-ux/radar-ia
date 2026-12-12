@@ -137,7 +137,7 @@ export function isPromotionalProductContent(article) {
   const directSales = /compre agora|garanta o seu|adquira já|saiba onde comprar|acesse a loja|faça seu pedido|cupom de desconto/i.test(text);
   return directSales || (productFocus && hits >= 2);
 }
-\nexport function validateArticleDraft(article, options = {}) {
+export function validateArticleDraft(article, options = {}) {
   const minWords = Number(options.minWords || 500);
   const body = normalizeArticleMarkdown(article?.body || "");
   const excerpt = String(article?.excerpt || "").trim();
