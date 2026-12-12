@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractArticleText, validateArticleDraft } from "../article-quality.js";
+import { extractArticleText, validateArticleDraft, normalizeArticleMarkdown, isPromotionalProductContent } from "../article-quality.js";
 
 const paragraphThemes = [
   "As organizações precisam avaliar a origem dos documentos, a qualidade dos dados e as permissões concedidas aos sistemas automatizados. ",
@@ -47,4 +47,27 @@ test("aceita reportagem em português com estrutura e extensão suficientes", ()
   assert.ok(result.metrics.words >= 500);
   assert.ok(result.metrics.paragraphs >= 6);
   assert.ok(result.metrics.headings >= 2);
+});
+
+
+test("normaliza subtítulos para linha própria, espaçamento e interrogação", () => {
+  const normalized = normalizeArticleMarkdown("Texto inicial. ## O que muda na prática\\nParágrafo seguinte.\\n### Como funciona");
+  assert.match(normalized, /\\n\\n## O que muda na prática\\?\\n\\n/);
+  assert.match(normalized, /\\n\\n### Como funciona\\?\\n\\n/);
+});
+
+test("identifica conteúdo de venda disfarçado de notícia", () => {
+  assert.equal(isPromotionalProductContent({
+    title: "Conheça o novo smartphone da marca",
+    excerpt: "O aparelho chega ao mercado com preço promocional e parcelamento em até 12 vezes.",
+    body: "Compre agora e garanta o seu."
+  }), true);
+});
+
+test("não classifica automaticamente notícia legítima sobre produto como publicidade", () => {
+  assert.equal(isPromotionalProductContent({
+    title: "Novo smartphone amplia suporte a atualizações de segurança",
+    excerpt: "A mudança pode alterar a política de suporte do setor.",
+    body: "A reportagem analisa impactos de segurança, privacidade e atualizações para consumidores."
+  }), false);
 });
