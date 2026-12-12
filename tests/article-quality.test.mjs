@@ -53,7 +53,7 @@ test("aceita reportagem em português com estrutura e extensão suficientes", ()
 test("normaliza subtítulos para linha própria, espaçamento e interrogação", () => {
   const normalized = normalizeArticleMarkdown("Texto inicial. ## O que muda na prática\nParágrafo seguinte.\n### Como funciona");
   assert.match(normalized, /\n\n## O que muda na prática\?\n\n/);
-  assert.match(normalized, /\n\n### Como funciona\?\n\n/);
+  assert.match(normalized, /\n\n### Como funciona\?$/);
 });
 
 test("identifica conteúdo de venda disfarçado de notícia", () => {
