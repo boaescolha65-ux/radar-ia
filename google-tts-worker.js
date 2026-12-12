@@ -185,7 +185,7 @@ async function handleAdmin(request, env, headers, pathname) {
       const id = Number(body?.id);
       const title = String(body?.title_pt ?? "").trim();
       const excerpt = String(body?.excerpt_pt ?? "").trim();
-      const articleBody = String(body?.body_pt ?? "").trim();
+      const articleBody = normalizeArticleMarkdown(body?.body_pt ?? "");
       if (!Number.isInteger(id) || id <= 0 || !title || !articleBody) return json({ error: "ID, título e reportagem são obrigatórios." }, 400, headers);
       if (title.length < 1 || title.length > 300) {
         return json({ error: "O título deve ter entre 1 e 300 caracteres." }, 400, headers);
