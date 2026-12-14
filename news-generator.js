@@ -1,5 +1,13 @@
 import { extractArticleText, validateArticleDraft, normalizeArticleMarkdown } from "./article-quality.js";
 
+function sourceDateToSqlUtc(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  const timestamp = Date.parse(raw);
+  if (!Number.isFinite(timestamp)) return null;
+  return new Date(timestamp).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, "");
+}
+
 function titleTokens(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ")
@@ -202,7 +210,9 @@ export async function runNewsGeneration(env) {
   const { words: wordCount, paragraphs, headings, characters: bodyCharacters } = quality.metrics;
   console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs,headings,bodyCharacters,excerptLength,evidenceChars:evidenceText.length,sourceExtraction:extractionMetrics}));
   const status = "pending_review"; // Publicação automática desativada: toda pauta exige revisão humana.
-  const saved = await env.DB.prepare("INSERT INTO articles (category,title,excerpt,body,source_name,source_url,status,created_at,published_at,title_pt,excerpt_pt,body_pt,image_url,video_url) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?,?,?,?,NULL)").bind(category,article.title,article.excerpt,article.body,item.source,item.link,status,article.title,article.excerpt,article.body,imageUrl || null).run();
+  const sourcePublishedAt = sourceDateToSqlUtc(item.date);
+  if (!sourcePublishedAt) console.warn("[NEWS] data original ausente ou inválida; usando horário de recebimento", JSON.stringify({source:item.source,rawDate:item.date || null}));
+  const saved = await env.DB.prepare("INSERT INTO articles (category,title,excerpt,body,source_name,source_url,status,created_at,published_at,title_pt,excerpt_pt,body_pt,image_url,video_url) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,COALESCE(?,CURRENT_TIMESTAMP),?,?,?,?,NULL)").bind(category,article.title,article.excerpt,article.body,item.source,item.link,status,sourcePublishedAt,article.title,article.excerpt,article.body,imageUrl || null).run();
   const result = { ok: true, id: saved.meta.last_row_id, title: article.title, status: status };
   results.push(result);
   recentTitles.push(item.title, article.title);
