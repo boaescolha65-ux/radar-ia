@@ -46,7 +46,9 @@ function safeHttpUrl(value) {
 function dateInfo(article) {
   const value = firstValue(article, ["publishedAt", "published_at", "createdAt", "created_at"]);
   if (!value) return { label: "Data não informada", iso: "" };
-  const date = new Date(value);
+  // D1 CURRENT_TIMESTAMP é UTC, mas retorna texto sem sufixo. Interpretar explicitamente como UTC.
+  const normalized = typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? value.replace(" ", "T") + "Z" : value;
+  const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return { label: "Data não informada", iso: "" };
   return {
     label: new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date),
