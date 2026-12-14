@@ -11,7 +11,7 @@ function hasPortugueseTitle(value) {
   const title = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const tokens = title.match(/[a-z0-9]+/g) || [];
   const markers = new Set(["a","ao","aos","as","com","como","da","das","de","do","dos","e","em","entre","essa","esse","esta","este","foi","foram","ha","isso","mais","mas","na","nas","nao","no","nos","o","os","ou","para","pela","pelo","por","que","se","seu","sua","tambem","um","uma","uns","sobre","quando","porque","ainda","ate","pode","podem","deve","devem","esta","estao","tera","serao"]);
-  const portugueseVerbs = /\b(lanca|revela|anuncia|adota|amplia|muda|chega|ganha|perde|cresce|cria|aposta|integra|permite|passa|deve|pode|tera|sera|fica|deixa|torna|surge|entra|volta|confirma|admite|explica|mostra|apresenta|inclui|oferece|bloqueia|corrige|resolve|reforca|reduz|aumenta|exige|avalia|estuda|aprova|rejeita|preve|define|transforma|ameaca|protege)\b/;
+  const portugueseVerbs = /\b(lanca|revela|anuncia|adota|amplia|muda|chega|ganha|perde|cresce|cria|aposta|integra|permite|passa|deve|pode|tera|sera|fica|deixa|torna|surge|entra|volta|confirma|admite|explica|mostra|apresenta|inclui|oferece|bloqueia|corrige|resolve|reforca|reduz|aumenta|exige|avalia|estuda|aprova|rejeita|preve|define|transforma|ameaca|protege|recebe|usa|adiciona|atualiza|comeca|aparece|busca|funciona|reune|traz|vai|tem|faz|fazem|marca|libera|custa|cai|sobe|chega)\b/;
   return tokens.some(token => markers.has(token)) || portugueseVerbs.test(title) || /[áàâãéêíóôõúç]/i.test(String(value || ""));
 }
 
