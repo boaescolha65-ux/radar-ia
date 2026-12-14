@@ -8,10 +8,10 @@ function titleTokens(value) {
 }
 
 function hasPortugueseTitle(value) {
-  const title = String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const title = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const tokens = title.match(/[a-z0-9]+/g) || [];
   const markers = new Set(["a","ao","aos","as","com","como","da","das","de","do","dos","e","em","entre","essa","esse","esta","este","foi","foram","ha","isso","mais","mas","na","nas","nao","no","nos","o","os","ou","para","pela","pelo","por","que","se","seu","sua","tambem","um","uma","uns","sobre","quando","porque","ainda","ate","pode","podem","deve","devem","esta","estao","tera","serao"]);
-  const portugueseVerbs = /\\b(lanca|revela|anuncia|adota|amplia|muda|chega|ganha|perde|cresce|cria|aposta|integra|permite|passa|deve|pode|tera|sera|fica|deixa|torna|surge|entra|volta|confirma|admite|explica|mostra|apresenta|inclui|oferece|bloqueia|corrige|resolve|reforca|reduz|aumenta|exige|avalia|estuda|aprova|rejeita|preve|define|transforma|ameaca|protege)\\b/;
+  const portugueseVerbs = /\b(lanca|revela|anuncia|adota|amplia|muda|chega|ganha|perde|cresce|cria|aposta|integra|permite|passa|deve|pode|tera|sera|fica|deixa|torna|surge|entra|volta|confirma|admite|explica|mostra|apresenta|inclui|oferece|bloqueia|corrige|resolve|reforca|reduz|aumenta|exige|avalia|estuda|aprova|rejeita|preve|define|transforma|ameaca|protege)\b/;
   return tokens.some(token => markers.has(token)) || portugueseVerbs.test(title) || /[áàâãéêíóôõúç]/i.test(String(value || ""));
 }
 
@@ -170,8 +170,8 @@ export async function runNewsGeneration(env) {
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({ model: env.AI_MODEL || "llama-3.3-70b-versatile", temperature: 0.1, max_tokens: 180, response_format: { type: "json_object" }, messages: [
-        { role: "system", content: "Você é editor de um veículo jornalístico brasileiro. Reescreva o título fornecido em português brasileiro natural e jornalístico. Não traduza nomes próprios, marcas, produtos, siglas ou números. Não acrescente fatos. Retorne somente JSON válido no formato {\\"title\\":\\"...\\"}. O título não pode permanecer em inglês." },
-        { role: "user", content: "Título original: " + String(article.title || "") + "\\nContexto da notícia: " + String(article.excerpt || "") }
+        { role: "system", content: "Você é editor de um veículo jornalístico brasileiro. Reescreva o título fornecido em português brasileiro natural e jornalístico. Não traduza nomes próprios, marcas, produtos, siglas ou números. Não acrescente fatos. Retorne somente JSON válido no formato {\"title\":\"...\"}. O título não pode permanecer em inglês." },
+        { role: "user", content: "Título original: " + String(article.title || "") + "\nContexto da notícia: " + String(article.excerpt || "") }
       ] })
     });
     const titleRaw = await titleResponse.text();
