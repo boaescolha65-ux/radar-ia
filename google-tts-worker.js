@@ -139,7 +139,7 @@ async function handleAdmin(request, env, headers, pathname) {
         ).run();
         const results = await env.DB.batch([
           env.DB.prepare(
-            "UPDATE articles SET status = ?, published_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN ('pending_review','pending','draft')"
+            "UPDATE articles SET status = ? WHERE id = ? AND status IN ('pending_review','pending','draft')"
           ).bind(status, id),
           env.DB.prepare(
             "INSERT INTO article_reviews (article_id, reviewer_name, checklist_json) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM articles WHERE id = ? AND status = 'published')"
