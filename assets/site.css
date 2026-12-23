@@ -1685,3 +1685,8 @@ body{background:#fff}
   .featured-card img,.featured-card .featured-media{height:240px}
   .main-nav{flex-wrap:wrap;gap:16px}
 }
+
+/* Matéria de capa: imagem completa, sem texto sobreposto */
+.featured-grid > .featured-card .featured-media{height:auto;background:transparent}
+.featured-grid > .featured-card img{height:auto;max-height:520px;object-fit:contain;background:#eef2f7}
+.featured-grid > .featured-card .featured-content{position:static;padding:16px 0 0;color:var(--ink)}
