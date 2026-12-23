@@ -1699,3 +1699,12 @@ body{background:#fff}
 .featured-card .featured-content{position:static!important;z-index:auto}
 .featured-side .featured-media{display:none!important}
 .article-card{min-width:0}
+
+/* Hero centralizado + botão Conheça o portal visível */
+.hero-content{margin-inline:auto;text-align:center}
+.hero-content h1,.hero-content p{margin-inline:auto}
+.hero .eyebrow{justify-content:center}
+.hero-actions{justify-content:center}
+.hero .button-outline{color:var(--navy);border-color:var(--navy);background:#fff}
+.hero .button-outline:hover{background:var(--navy);color:#fff}
+.hero .button-primary{background:var(--teal-dark);color:#fff}
