@@ -1116,14 +1116,15 @@ function renderFeatured(article, compact = false, priority = false) {
     }
 
     function renderBody(text) {
-      const safeText = String(text || "").replace(/\r\n?/g, "\n").trim();
+      const safeText = String(text || "").replace(/\\r\\n|\\n/g, "\n").replace(/\r\n?/g, "\n").trim();
       if (!safeText) {
         return "<p>O conteúdo completo desta publicação ainda não está disponível. Consulte a fonte original para obter mais informações.</p>";
       }
 
       const blocks = safeText.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
 
-      return blocks.map(block => {
+      let inAnalysis = false;
+      const rendered = blocks.map(block => {
         const lines = block.split("\n").map(line => line.trim()).filter(Boolean);
 
         if (lines.length > 1 && lines.every(line => /^[-•*]\s+/.test(line))) {
@@ -1135,11 +1136,21 @@ function renderFeatured(article, compact = false, priority = false) {
         const headingMatch = block.match(/^(#{1,3})\s+(.+)$/);
         if (headingMatch) {
           const level = Math.min(headingMatch[1].length + 1, 4);
-          return `<h${level}>${escapeHTML(headingMatch[2])}</h${level}>`;
+          let prefix = "";
+          if (/^Análise do O Seu Radar$/i.test(headingMatch[2].trim())) {
+            if (inAnalysis) prefix += "</section>";
+            prefix += '<section class="editorial-analysis">';
+            inAnalysis = true;
+          } else if (inAnalysis) {
+            prefix += "</section>";
+            inAnalysis = false;
+          }
+          return prefix + `<h${level}>${escapeHTML(headingMatch[2])}</h${level}>`;
         }
 
         return "<p>" + lines.map(line => escapeHTML(line).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")).join("<br>") + "</p>";
       }).join("");
+      return rendered + (inAnalysis ? "</section>" : "");
     }
 
 

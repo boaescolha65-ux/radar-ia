@@ -97,7 +97,7 @@ const QUESTION_HEADING = /^(?:o que|como|por que|porque|para que|quando|onde|que
  * H1 do artigo fica no campo title; no corpo, #/##/### representam H2/H3/H4.
  */
 export function normalizeArticleMarkdown(value) {
-  let source = String(value || "").replace(/\r\n?/g, "\n").trim();
+  let source = String(value || "").replace(/\\r\\n|\\n/g, "\n").replace(/\r\n?/g, "\n").trim();
   if (!source) return "";
   // Se o modelo inserir um subtítulo no fim de um parágrafo, separa-o em linha própria.
   source = source.replace(/([^\n])\s+(#{1,3}\s+[^\n#][^\n]*)/g, "$1\n\n$2");
