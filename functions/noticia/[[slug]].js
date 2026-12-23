@@ -31,6 +31,7 @@ function renderMarkdown(markdown) {
   const output = [];
   let paragraph = [];
   let listType = null;
+  let inAnalysis = false;
 
   const flushParagraph = () => {
     if (paragraph.length) {
@@ -53,6 +54,14 @@ function renderMarkdown(markdown) {
     if (heading) {
       flushParagraph(); closeList();
       const level = Math.min(4, Math.max(2, heading[1].length + 1));
+      if (/^Análise do O Seu Radar$/i.test(heading[2].trim())) {
+        if (inAnalysis) output.push("</section>");
+        output.push('<section class="editorial-analysis">');
+        inAnalysis = true;
+      } else if (inAnalysis) {
+        output.push("</section>");
+        inAnalysis = false;
+      }
       output.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
       continue;
     }
@@ -73,6 +82,7 @@ function renderMarkdown(markdown) {
   }
   flushParagraph();
   closeList();
+  if (inAnalysis) output.push("</section>");
   return output.join("\n");
 }
 
