@@ -1690,3 +1690,12 @@ body{background:#fff}
 .featured-grid > .featured-card .featured-media{height:auto;background:transparent}
 .featured-grid > .featured-card img{height:auto;max-height:520px;object-fit:contain;background:#eef2f7}
 .featured-grid > .featured-card .featured-content{position:static;padding:16px 0 0;color:var(--ink)}
+
+/* Capa editorial v2: mídia no fluxo, imagem completa, texto abaixo */
+.featured-grid,.articles-grid{max-width:100%}
+.featured-card{min-width:0;overflow:hidden}
+.featured-card .featured-media{position:relative!important;inset:auto!important;width:100%;height:auto!important;aspect-ratio:auto!important;background:#eef2f7;z-index:auto}
+.featured-card .featured-media img,.featured-card .featured-media video{position:static!important;width:100%;height:auto!important;max-height:520px;object-fit:contain!important;opacity:1!important}
+.featured-card .featured-content{position:static!important;z-index:auto}
+.featured-side .featured-media{display:none!important}
+.article-card{min-width:0}
