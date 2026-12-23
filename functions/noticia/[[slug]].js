@@ -164,8 +164,9 @@ function renderArticle(article, canonical, relatedArticles = []) {
     '<div class="detail-meta"><span>' + escapeHtml(source) + '</span><span aria-hidden="true">·</span><time' +
       (publishedAt ? ' datetime="' + escapeHtml(new Date(publishedAt).toISOString()) + '"' : '') + '>' +
       escapeHtml(dateText) + '</time></div>',
-    '<p class="editorial-byline">Editado e Revisado por: <strong>Cézar Pessoa</strong></p>',
+    '<p class="editorial-byline">Editado e revisado por: <a href="/autor/cezar-pessoa" rel="author"><strong>Cézar Pessoa</strong></a></p>',
     media,
+    safeImage ? '<p class="image-credit">Imagem: ' + escapeHtml(source) + ' (fonte original)</p>' : '',
     excerpt ? '<p class="article-subtitle">' + escapeHtml(excerpt) + '</p>' : '',
     '<div class="article-detail-content">' + renderMarkdown(body) + '</div>',
     '<div class="source-box"><strong>Fonte original:</strong> ' + sourceMarkup + '</div>',
@@ -182,7 +183,7 @@ function renderArticle(article, canonical, relatedArticles = []) {
     "dateModified": publishedAt ? new Date(publishedAt).toISOString() : undefined,
     "image": safeImage ? [safeImage] : undefined,
     "mainEntityOfPage": canonical,
-    "author": { "@type": "Organization", "name": "O Seu Radar" },
+    "author": { "@type": "Person", "name": "Cézar Pessoa", "url": "https://oseuradar.com.br/autor/cezar-pessoa" },
     "editor": { "@type": "Person", "name": "Cézar Pessoa" },
     "reviewedBy": { "@type": "Person", "name": "Cézar Pessoa" },
     "publisher": {
