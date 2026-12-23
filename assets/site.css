@@ -1609,3 +1609,20 @@ body.about-view #contato {
   .article-page .editorial-analysis { padding: 20px 18px 4px; margin: 34px 0 28px; }
   .article-page .editorial-analysis h2 { font-size: 20px; }
 }
+
+/* Apoio voluntário via Pix */
+.pix-support{display:grid;grid-template-columns:1.4fr .8fr;gap:32px;align-items:center;margin:48px auto;padding:34px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px rgba(17,31,52,.07)}
+.article-page .pix-support{max-width:900px}
+.pix-support h2{margin:0 0 14px;color:var(--navy);font-family:Manrope,sans-serif;font-size:clamp(22px,3vw,30px);line-height:1.25}
+.pix-support p{color:var(--muted);line-height:1.75}
+.pix-amounts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.pix-amount{padding:11px 20px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:800;cursor:pointer}
+.pix-amount:hover{border-color:#087f72}
+.pix-amount.active{background:#087f72;border-color:#087f72;color:#fff}
+.pix-note{font-size:13px}
+.pix-support-qr{text-align:center}
+.pix-qr{margin:0 auto;border:1px solid var(--line);border-radius:14px}
+.pix-selected{margin:14px 0 12px;color:var(--ink)}
+.pix-copy{border:0;cursor:pointer}
+.pix-copied{color:#087f72;font-weight:700;font-size:13px}
+@media(max-width:760px){.pix-support{grid-template-columns:1fr;padding:26px 20px}}
