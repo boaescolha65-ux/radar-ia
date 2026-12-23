@@ -198,12 +198,12 @@ img{display:block;max-width:100%}
       <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
 
       <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
-        <a href="#inicio">Início</a>
-        <a href="#noticias">Notícias</a>
+        <a href="/">Início</a>
+        <a href="/#noticias">Notícias</a>
         <a href="/guias">Guias</a>
         <a href="/sobre">Sobre</a>
-        <a href="#faq">FAQ</a>
-        <a class="header-contact" href="#contato">Fale conosco</a>
+        <a href="/#faq">FAQ</a>
+        <a class="header-contact" href="/#contato">Fale conosco</a>
       </nav>
     </div>
   </header>
@@ -462,12 +462,12 @@ img{display:block;max-width:100%}
         <div>
           <div class="footer-title">Navegação</div>
           <div class="footer-links">
-            <a href="#inicio">Início</a>
-            <a href="#noticias">Últimas notícias</a>
+            <a href="/">Início</a>
+            <a href="/#noticias">Últimas notícias</a>
             <a href="/sobre">Sobre o portal</a>
             <a href="/guias">Guias e ferramentas</a>
-            <a href="#faq">Perguntas frequentes</a>
-            <a href="#contato">Contato</a>
+            <a href="/#faq">Perguntas frequentes</a>
+            <a href="/#contato">Contato</a>
           </div>
         </div>
 
@@ -491,8 +491,8 @@ img{display:block;max-width:100%}
 
   <nav class="footer-nav" aria-label="Navegação do rodapé">
     <a href="/sobre">Sobre o Seu Radar</a>
-    <a href="#faq">FAQ</a>
-    <a href="#contato">Fale conosco</a>
+    <a href="/#faq">FAQ</a>
+    <a href="/#contato">Fale conosco</a>
   </nav>
 
   <span>O mundo, sem complicação.</span>
@@ -1757,6 +1757,22 @@ async function showArticle(id) {
       requestAnimationFrame(() => {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       });
+    });
+
+    // Links do menu para seções da inicial: rolagem suave quando já estamos nela;
+    // a partir de uma notícia, o href "/#secao" navega para a inicial na seção certa.
+    document.addEventListener("click", event => {
+      const link = event.target.closest('a[href^="/#"]');
+      if (!link || window.location.pathname !== "/") return;
+      const target = document.getElementById(link.getAttribute("href").slice(2));
+      if (!target) return;
+      event.preventDefault();
+      window.history.pushState({}, "", link.getAttribute("href"));
+      elements.nav.classList.remove("open");
+      document.body.classList.remove("menu-open");
+      elements.menuToggle.setAttribute("aria-expanded", "false");
+      elements.menuToggle.textContent = "☰";
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
     document.getElementById("backToHome").addEventListener("click", event => {
