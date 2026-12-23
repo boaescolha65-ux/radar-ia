@@ -110,8 +110,17 @@ function normalizeArticles(payload) {
     : Array.isArray(payload?.articles) ? payload.articles
     : Array.isArray(payload?.results) ? payload.results
     : Array.isArray(payload?.data) ? payload.data : [];
-  return list.filter(article => article && firstValue(article, ["id", "articleId", "article_id"]) !== "" &&
+  const published = list.filter(article => article && firstValue(article, ["id", "articleId", "article_id"]) !== "" &&
     (!article.status || String(article.status).toLowerCase() === "published"));
+  // Garantir as mais novas primeiro, mesmo se a API/cache devolver outra ordem.
+  const time = article => {
+    const value = firstValue(article, ["publishedAt", "published_at", "createdAt", "created_at"]);
+    const normalized = typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? value.replace(" ", "T") + "Z" : value;
+    const parsed = Date.parse(normalized);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+  return published.sort((a, b) => time(b) - time(a) ||
+    Number(firstValue(b, ["id", "articleId", "article_id"])) - Number(firstValue(a, ["id", "articleId", "article_id"])));
 }
 
 export async function onRequest(context) {
@@ -122,8 +131,9 @@ export async function onRequest(context) {
   let apiAvailable = false;
   try {
     const upstream = await fetch(API_URL, {
-      headers: { "Accept": "application/json" },
-      cf: { cacheTtl: 30, cacheEverything: true }
+      headers: { "Accept": "application/json", "Cache-Control": "no-cache" },
+      // Sem cache na borda: notícia recém-aprovada tem que aparecer na home.
+      cf: { cacheTtl: 0, cacheEverything: false }
     });
     if (upstream.ok) {
       articles = normalizeArticles(await upstream.json());
