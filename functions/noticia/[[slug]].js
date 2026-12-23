@@ -328,7 +328,26 @@ export async function onRequest(context) {
     .on("#articleDetail", {
       element(element) {
         element.setInnerContent(rendered.articleHtml, { html: true });
-        element.after(resourcesMarkup, { html: true });
+        element.after(`<section class="pix-support" aria-labelledby="pixSupportTitle"><div class="pix-support-text"><div class="section-kicker">Apoie o jornalismo independente</div><h2 id="pixSupportTitle">O Seu Radar é gratuito — e pode continuar assim com a sua ajuda</h2><p>Produzimos análises e guias originais sobre tecnologia e inteligência artificial, sem paywall. Se o conteúdo te ajuda, considere um apoio voluntário via Pix, no valor que couber para você. É rápido, sem cadastro e sem compromisso.</p><div class="pix-amounts" role="group" aria-label="Escolha o valor do apoio"><button type="button" class="pix-amount" data-pix-img="/assets/pix-apoio-5.png" data-pix-code="00020126330014br.gov.bcb.pix01116582947630452040000530398654045.005802BR5924JULIO CEZAR ALVES PESSOA6009SAO PAULO62130509OSEURADAR6304FA74" data-pix-label="R$ 5,00">R$ 5</button><button type="button" class="pix-amount" data-pix-img="/assets/pix-apoio-10.png" data-pix-code="00020126330014br.gov.bcb.pix011165829476304520400005303986540510.005802BR5924JULIO CEZAR ALVES PESSOA6009SAO PAULO62130509OSEURADAR6304A104" data-pix-label="R$ 10,00">R$ 10</button><button type="button" class="pix-amount" data-pix-img="/assets/pix-apoio-20.png" data-pix-code="00020126330014br.gov.bcb.pix011165829476304520400005303986540520.005802BR5924JULIO CEZAR ALVES PESSOA6009SAO PAULO62130509OSEURADAR63043D45" data-pix-label="R$ 20,00">R$ 20</button><button type="button" class="pix-amount" data-pix-img="/assets/pix-apoio-livre.png" data-pix-code="00020126330014br.gov.bcb.pix0111658294763045204000053039865802BR5924JULIO CEZAR ALVES PESSOA6009SAO PAULO62130509OSEURADAR6304262A" data-pix-label="outro valor">Outro valor</button></div><p class="pix-note">Ao confirmar no seu banco, confira o recebedor: <strong>Júlio Cézar Alves Pessoa</strong>.</p></div><div class="pix-support-qr"><img class="pix-qr" src="/assets/pix-apoio-10.png" alt="QR Code Pix para apoiar o O Seu Radar" width="220" height="220" loading="lazy"><p class="pix-selected">Valor selecionado: <strong>R$ 10,00</strong></p><button type="button" class="button button-primary pix-copy" data-pix-code="00020126330014br.gov.bcb.pix011165829476304520400005303986540510.005802BR5924JULIO CEZAR ALVES PESSOA6009SAO PAULO62130509OSEURADAR6304A104">Copiar código Pix</button><p class="pix-copied" hidden>Código copiado. É só colar no app do seu banco.</p></div></section><script>
+document.querySelectorAll('.pix-support').forEach(function(box){
+  var img=box.querySelector('.pix-qr'), sel=box.querySelector('.pix-selected strong'),
+      copy=box.querySelector('.pix-copy'), done=box.querySelector('.pix-copied');
+  box.querySelectorAll('.pix-amount').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      img.src=btn.dataset.pixImg; sel.textContent=btn.dataset.pixLabel;
+      copy.dataset.pixCode=btn.dataset.pixCode; done.hidden=true;
+      box.querySelectorAll('.pix-amount').forEach(function(b){b.classList.toggle('active',b===btn)});
+    });
+  });
+  var first=box.querySelector('[data-pix-label="R$ 10,00"]'); if(first) first.classList.add('active');
+  copy.addEventListener('click',function(){
+    var code=copy.dataset.pixCode;
+    function ok(){done.hidden=false}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(ok).catch(function(){fallback()})}else{fallback()}
+    function fallback(){var t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()}
+  });
+});
+</script>` + resourcesMarkup, { html: true });
       }
     })
     .on("#articlesGrid", {
