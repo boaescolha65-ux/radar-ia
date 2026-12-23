@@ -1586,3 +1586,26 @@ body.about-view #contato {
 .image-credit { max-width: 740px; margin: -28px auto 30px; color: #788496; font-size: 12px; }
 .article-page .article-subtitle { max-width: 740px; margin: 0 auto 28px; color: #526075; font-size: 19px; line-height: 1.65; }
 .editorial-byline a { color: #075f58; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Análise editorial — bloco destacado ao final da notícia */
+.article-page .editorial-analysis {
+  margin: 42px 0 34px;
+  padding: 26px 28px 8px;
+  background: #f4f7fb;
+  border-left: 4px solid #1f6feb;
+  border-radius: 0 14px 14px 0;
+}
+.article-page .editorial-analysis h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  line-height: 1.35;
+  color: #10233f;
+}
+.article-page .editorial-analysis p {
+  margin: 0 0 20px;
+  line-height: 1.85;
+}
+@media (max-width: 640px) {
+  .article-page .editorial-analysis { padding: 20px 18px 4px; margin: 34px 0 28px; }
+  .article-page .editorial-analysis h2 { font-size: 20px; }
+}
