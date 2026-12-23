@@ -1581,3 +1581,8 @@ body.about-view #contato {
   .article-page .article-resources h2 { font-size: 20px; }
   .article-page .article-resources-panel { padding: 16px; }
 }
+
+/* Credito de imagem e subtitulo da materia */
+.image-credit { max-width: 740px; margin: -28px auto 30px; color: #788496; font-size: 12px; }
+.article-page .article-subtitle { max-width: 740px; margin: 0 auto 28px; color: #526075; font-size: 19px; line-height: 1.65; }
+.editorial-byline a { color: #075f58; text-decoration: underline; text-underline-offset: 2px; }
