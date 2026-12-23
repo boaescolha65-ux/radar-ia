@@ -254,7 +254,14 @@ async function handleSitemap(env) {
       "/politica-editorial.html",
       "/checklist-seguranca-digital.html",
       "/politica-de-privacidade.html",
-      "/termos-de-uso.html"
+      "/termos-de-uso.html",
+      "/autor/cezar-pessoa",
+      "/guias",
+      "/guias/identificar-conteudo-gerado-por-ia",
+      "/guias/golpes-com-ia",
+      "/guias/privacidade-ao-usar-ia",
+      "/guias/como-pedir-bem-para-uma-ia",
+      "/guias/rotulagem-de-ia-brasil-e-europa"
     ];
     const staticUrls = staticPaths.map(path =>
       "<url><loc>" + xmlEscape("https://oseuradar.com.br" + path) + "</loc></url>"

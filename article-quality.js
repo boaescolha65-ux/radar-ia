@@ -158,6 +158,7 @@ export function validateArticleDraft(article, options = {}) {
   if (plain.length < 2800) issues.push("corpo abaixo de 2.800 caracteres");
   if (paragraphs.length < 6) issues.push("menos de seis parágrafos substanciais");
   if (headings < 2) issues.push("menos de dois subtítulos Markdown");
+  if (!/^#{1,3}\s+Análise do O Seu Radar\s*$/mi.test(body)) issues.push("falta a seção obrigatória de análise original '# Análise do O Seu Radar'");
   if (/[^\n]\n#{1,3}\s/m.test(body) || /#{1,3}\s+[^\n]+\n[^\n]/.test(body)) issues.push("subtítulos devem ficar sozinhos na linha, com uma linha em branco antes e depois");
   const questionHeadings = body.split("\n").filter(line => /^#{1,3}\s+/.test(line) && QUESTION_HEADING.test(line.replace(/^#{1,3}\s+/, "")));
   if (questionHeadings.some(line => !/[?？]$/.test(line.trim()))) issues.push("subtítulo formulado como pergunta sem ponto de interrogação");

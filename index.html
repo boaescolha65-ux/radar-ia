@@ -12,6 +12,7 @@
   <meta property="og:title" content="O Seu Radar | Inteligência artificial e tecnologia" id="ogTitle">
   <meta property="og:description" content="Notícias de TI e inteligência artificial no Brasil e no mundo." id="ogDescription">
   <meta property="og:url" content="https://oseuradar.com.br/" id="ogUrl">
+  <meta property="og:image" content="https://oseuradar.com.br/assets/oseu-radar-logo-quadrado.svg" id="ogImage">
   <title>O Seu Radar | Inteligência artificial e tecnologia</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -199,7 +200,7 @@ img{display:block;max-width:100%}
       <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
         <a href="#inicio">Início</a>
         <a href="#noticias">Notícias</a>
-        <a href="#recursos">Guias</a>
+        <a href="/guias">Guias</a>
         <a href="/sobre">Sobre</a>
         <a href="#faq">FAQ</a>
         <a class="header-contact" href="#contato">Fale conosco</a>
@@ -343,8 +344,8 @@ img{display:block;max-width:100%}
 
         <p>
           <strong>Tecnologia como ferramenta:</strong>
-          utilizamos automação e inteligência artificial para auxiliar
-          na coleta, organização, tradução e elaboração dos conteúdos.
+          ferramentas digitais auxiliam na organização das pautas, mas a
+          seleção, a revisão e a decisão de publicar são editoriais e humanas.
         </p>
 
         <p>
@@ -403,8 +404,8 @@ img{display:block;max-width:100%}
     </div>
 
     <div class="faq-item">
-      <h3>As notícias são atualizadas automaticamente?</h3>
-      <p>Sim. O portal realiza coletas periódicas de notícias, que passam por processamento editorial e aprovação antes da publicação.</p>
+      <h3>Como as notícias são escolhidas?</h3>
+      <p>As pautas são selecionadas pela relevância para o leitor brasileiro, conferidas nas fontes originais e só publicadas após revisão editorial. Cada matéria identifica a fonte consultada e traz a análise do O Seu Radar sobre o que o fato significa.</p>
     </div>
 
     <div class="faq-item">
@@ -463,7 +464,7 @@ img{display:block;max-width:100%}
             <a href="#inicio">Início</a>
             <a href="#noticias">Últimas notícias</a>
             <a href="/sobre">Sobre o portal</a>
-            <a href="#recursos">Guias e ferramentas</a>
+            <a href="/guias">Guias e ferramentas</a>
             <a href="#faq">Perguntas frequentes</a>
             <a href="#contato">Contato</a>
           </div>
@@ -474,6 +475,7 @@ img{display:block;max-width:100%}
           <div class="footer-links">
             <a href="mailto:boaescolha65@gmail.com">E-mail</a>
             <a href="https://wa.me/5511973440381" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="/autor/cezar-pessoa">Sobre o editor</a>
             <a href="/politica-editorial.html">Política editorial</a>
             <a href="/checklist-seguranca-digital.html">Checklist de segurança digital</a>
             <a href="/politica-de-privacidade.html">Política de privacidade</a>
@@ -828,9 +830,9 @@ function getCategory(article) {
     },
 
     "author": {
-      "@type": "Organization",
-      "name": "O Seu Radar",
-      "url": "https://oseuradar.com.br/"
+      "@type": "Person",
+      "name": "Cézar Pessoa",
+      "url": "https://oseuradar.com.br/autor/cezar-pessoa"
     },
 
     "editor": { "@type": "Person", "name": "Cézar Pessoa" },
@@ -1136,7 +1138,7 @@ function renderFeatured(article, compact = false, priority = false) {
           return `<h${level}>${escapeHTML(headingMatch[2])}</h${level}>`;
         }
 
-        return "<p>" + lines.map(escapeHTML).join("<br>") + "</p>";
+        return "<p>" + lines.map(line => escapeHTML(line).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")).join("<br>") + "</p>";
       }).join("");
     }
 
@@ -1374,11 +1376,12 @@ function renderArticleDetail(article) {
       </time>
     </div>
 
-    <p class="editorial-byline">Editado e Revisado por: <strong>Cézar Pessoa</strong></p>
+    <p class="editorial-byline">Editado e revisado por <a href="/autor/cezar-pessoa" rel="author"><strong>Cézar Pessoa</strong></a>, editor do O Seu Radar</p>
 
     ${createArticleAudioPlayer(article)}
 
     ${media}
+    <p class="image-credit">Imagem: ${source} (fonte original da notícia)</p>
 
     ${excerpt
       ? `<p class="article-subtitle">${excerpt}</p>`
