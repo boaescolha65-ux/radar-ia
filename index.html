@@ -1594,10 +1594,9 @@ async function showArticle(id) {
 
     async function refreshArticles() {
       if (state.loading) return;
-      if (state.hasInitialData && !state.initialRefreshSkipped) {
-        state.initialRefreshSkipped = true;
-        return;
-      }
+      // Não pular a primeira atualização: os dados iniciais (SSR) podem estar
+      // em cache e esconder as notícias mais novas já publicadas.
+      state.initialRefreshSkipped = true;
       state.loading = true;
       elements.retry.hidden = true;
 
@@ -1627,7 +1626,10 @@ async function showArticle(id) {
           throw new Error("Formato de resposta da API inválido.");
         }
 
-        state.articles = list.filter(item => item && getId(item) !== "");
+        state.articles = list
+          .filter(item => item && getId(item) !== "")
+          .sort((a, b) => (getDate(b)?.getTime() || 0) - (getDate(a)?.getTime() || 0) ||
+            Number(getId(b)) - Number(getId(a)));
         state.lastLoaded = new Date();
 
         renderArticles();
