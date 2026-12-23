@@ -1121,7 +1121,12 @@ function renderFeatured(article, compact = false, priority = false) {
         return "<p>O conteúdo completo desta publicação ainda não está disponível. Consulte a fonte original para obter mais informações.</p>";
       }
 
-      const blocks = safeText.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
+      let normalizedText = safeText.replace(/\s*#{1,3}\s+Análise do O Seu Radar\s+/i, "\n\n# Análise do O Seu Radar\n\n");
+      const analysisAt = normalizedText.indexOf("# Análise do O Seu Radar");
+      if (analysisAt >= 0) {
+        normalizedText = normalizedText.slice(0, analysisAt) + normalizedText.slice(analysisAt).replace(/ {2,}(?=[A-ZÀ-Ú])/g, "\n\n");
+      }
+      const blocks = normalizedText.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
 
       let inAnalysis = false;
       const rendered = blocks.map(block => {

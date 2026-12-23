@@ -99,6 +99,14 @@ const QUESTION_HEADING = /^(?:o que|como|por que|porque|para que|quando|onde|que
 export function normalizeArticleMarkdown(value) {
   let source = String(value || "").replace(/\\r\\n|\\n/g, "\n").replace(/\r\n?/g, "\n").trim();
   if (!source) return "";
+  // Análises gravadas com quebras viradas em espaços: restaura título e parágrafos da seção.
+  source = source.replace(/\s*#{1,3}\s+Análise do O Seu Radar\s+/i, "\n\n# Análise do O Seu Radar\n\n");
+  const analysisAt = source.indexOf("# Análise do O Seu Radar");
+  if (analysisAt >= 0) {
+    const head = source.slice(0, analysisAt);
+    const tail = source.slice(analysisAt).replace(/ {2,}(?=[A-ZÀ-Ú])/g, "\n\n");
+    source = head + tail;
+  }
   // Se o modelo inserir um subtítulo no fim de um parágrafo, separa-o em linha própria.
   source = source.replace(/([^\n])\s+(#{1,3}\s+[^\n#][^\n]*)/g, "$1\n\n$2");
   const lines = source.split("\n");
