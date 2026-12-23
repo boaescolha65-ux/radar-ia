@@ -322,6 +322,9 @@ export async function onRequest(context) {
     .on(".load-more-wrap", {
       element(element) { element.remove(); }
     })
+    .on(".pix-support", {
+      element(element) { element.remove(); }
+    })
     .on("#articlePage", {
       element(element) { element.setAttribute("class", "article-page visible"); }
     })
