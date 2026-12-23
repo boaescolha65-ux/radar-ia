@@ -1743,3 +1743,11 @@ body{background:#fff}
   .article-page .article-detail{padding:26px 18px}
   body{overflow-x:hidden}
 }
+
+/* Mobile v2: menu inteiro na tela + logo do rodapé legível */
+.site-footer .brand-name{color:#fff}
+@media(max-width:700px){
+  .main-nav{justify-content:space-between;overflow-x:visible}
+  .main-nav a{padding:12px 4px;font-size:13px}
+}
+@media(max-width:360px){.main-nav a{font-size:12px;padding:12px 2px}}
