@@ -1751,3 +1751,9 @@ body{background:#fff}
   .main-nav a{padding:12px 4px;font-size:13px}
 }
 @media(max-width:360px){.main-nav a{font-size:12px;padding:12px 2px}}
+
+/* Mobile v3: menu cabendo em telas estreitas */
+@media(max-width:700px){
+  .main-nav{gap:0}
+  .main-nav a{font-size:12px;padding:12px 2px;letter-spacing:-.3px;white-space:nowrap}
+}
