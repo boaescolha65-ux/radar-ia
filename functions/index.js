@@ -185,7 +185,7 @@ export async function onRequest(context) {
     })
     .on("#tickerText", {
       element(element) {
-        if (articles.length) element.setInnerContent("Notícias novas a cada 15 min.");
+        if (articles.length) element.setInnerContent("Seleção editorial de tecnologia e IA, com fontes identificadas.");
       }
     })
     .on("#lastUpdate", {
