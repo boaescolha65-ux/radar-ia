@@ -40,8 +40,8 @@ export async function runNewsGeneration(env) {
   const daily = await env.DB.prepare("SELECT COUNT(*) AS total FROM articles WHERE created_at >= datetime('now','start of day')").first();
   if (Number(daily.total || 0) >= 6) { console.log("[NEWS] limite diário editorial de 6 notícias atingido", JSON.stringify({total:Number(daily.total||0)})); return { skipped: "daily_limit", total:Number(daily.total||0) }; }
   const dailyTotal = Number(daily.total || 0);
-  const batchSize = Math.min(1, 6 - dailyTotal);
-  console.log("[NEWS] limite diário editorial", JSON.stringify({total:dailyTotal, batchSize, dailyCap:6, maxPerRun:1}));
+  const batchSize = Math.min(3, 6 - dailyTotal);
+  console.log("[NEWS] limite diário editorial", JSON.stringify({total:dailyTotal, batchSize, dailyCap:6, maxPerRun:3}));
   const feeds = String(env.RSS_FEEDS || "").split(/\r?\n|;/).map(x => x.trim()).filter(x => /^https?:\/\//i.test(x)).slice(0, 12);
   if (!feeds.length) throw new Error("RSS_FEEDS não configurado");
   console.log("[NEWS] feeds configurados", JSON.stringify({count:feeds.length}));
@@ -86,7 +86,9 @@ export async function runNewsGeneration(env) {
   const recentTitles = (recentResult.results || []).flatMap(row => [row.title, row.title_pt]).filter(Boolean);
   const skippedLinks = new Set();
   const results = [];
-  for (let batch = 0; batch < batchSize; batch++) {
+  let attempts = 0;
+  for (let batch = 0; batch < batchSize && attempts < batchSize + 6; batch++) {
+  attempts++;
   let item = null;
   for (const x of items) {
     if (skippedLinks.has(x.link)) continue;
@@ -186,7 +188,7 @@ export async function runNewsGeneration(env) {
     if (!titleResponse.ok) throw new Error("Falha ao adaptar título para português: HTTP " + titleResponse.status);
     const titleData = JSON.parse(titleRaw);
     const translated = JSON.parse(titleData.choices[0].message.content);
-    if (!hasPortugueseTitle(translated.title)) throw new Error("Título não está em português brasileiro; notícia não gravada.");
+    if (!hasPortugueseTitle(translated.title)) { console.warn("[NEWS] título sem português; pauta ignorada", JSON.stringify({url:item.link})); skippedLinks.add(item.link); batch--; continue; }
     article.title = String(translated.title).trim();
   }
 
@@ -205,7 +207,10 @@ export async function runNewsGeneration(env) {
   const excerptLength = String(article.excerpt || "").trim().length;
   const quality = validateArticleDraft(article, { minWords: 500 });
   if (!quality.valid) {
-    throw new Error("Validação editorial reprovada: " + quality.issues.join("; ") + ". Métricas: " + JSON.stringify(quality.metrics) + ". Notícia não gravada.");
+    console.warn("[NEWS] validação editorial reprovada; pauta ignorada", JSON.stringify({url:item.link,issues:quality.issues,metrics:quality.metrics}));
+    skippedLinks.add(item.link);
+    batch--;
+    continue;
   }
   const { words: wordCount, paragraphs, headings, characters: bodyCharacters } = quality.metrics;
   console.log("[NEWS] critérios estruturais validados", JSON.stringify({wordCount,paragraphs,headings,bodyCharacters,excerptLength,evidenceChars:evidenceText.length,sourceExtraction:extractionMetrics}));
