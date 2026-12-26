@@ -86,12 +86,23 @@ export async function runNewsGeneration(env) {
   const recentTitles = (recentResult.results || []).flatMap(row => [row.title, row.title_pt]).filter(Boolean);
   const skippedLinks = new Set();
   const results = [];
+  // Teto de tentativas generoso: em dias de pauta fraca (feriado), os itens
+  // mais novos costumam ser listas/evergreen que reprovam na validação; sem
+  // folga, a rodada acaba antes de chegar às pautas jornalísticas seguintes.
+  const maxAttempts = batchSize + 12;
   let attempts = 0;
-  for (let batch = 0; batch < batchSize && attempts < batchSize + 6; batch++) {
+  for (let batch = 0; batch < batchSize && attempts < maxAttempts; batch++) {
   attempts++;
   let item = null;
   for (const x of items) {
     if (skippedLinks.has(x.link)) continue;
+    // Pré-filtro editorial (não consome tentativa nem chamada de IA): listas de
+    // compra, ofertas e evergreen de feriado que o prompt já descartaria.
+    if (/\/(achados|ofertas|guias)\//i.test(x.link) ||
+        /^\s*\d+\s+(melhores|filmes|jogos|presentes|gadgets|tablets|lançamentos|consoles|processadores|relógios|animes|achadinhos|ideias)\b/i.test(x.title) ||
+        /\b(oferta|promoção|desconto|presente|lembrancinha|amigo secreto|para presentear|para comprar|vale a pena comprar)\b/i.test(x.title)) {
+      continue;
+    }
     const old = await env.DB.prepare("SELECT id FROM articles WHERE source_url = ? LIMIT 1").bind(x.link).first();
     if (old) continue;
     const duplicate = recentTitles.some(title => titleSimilarity(x.title, title) >= 0.62);
@@ -166,14 +177,28 @@ export async function runNewsGeneration(env) {
     headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ model: env.AI_MODEL || "llama-3.3-70b-versatile", temperature: 0.35, max_tokens: 3600, response_format: { type: "json_object" }, messages: [
       { role: "system", content: prompt },
-      { role: "user", content: "Fonte: " + item.source + "\nURL: " + item.link + "\nTítulo: " + item.title + "\nResumo RSS: " + item.excerpt + "\nTexto principal extraído da página original: " + pageText }
+      { role: "user", content: "Fonte: " + item.source + "\nURL: " + item.link + "\nTítulo: " + item.title + "\nResumo RSS: " + item.excerpt + "\nTexto principal extraído da página original: " + pageText.slice(0, 14000) }
     ] })
   });
   console.log("[NEWS] resposta Groq recebida", JSON.stringify({status:ai.status,ok:ai.ok}));
   const raw = await ai.text();
-  if (!ai.ok) throw new Error("Groq HTTP " + ai.status + ": " + raw.slice(0, 300));
-  const data = JSON.parse(raw);
-  const article = JSON.parse(data.choices[0].message.content);
+  if (!ai.ok) {
+    // Erro da IA (ex.: rate limit) não aborta a rodada: pula a pauta.
+    console.warn("[NEWS] Groq falhou; pauta ignorada", JSON.stringify({url:item.link,status:ai.status,detail:raw.slice(0,300)}));
+    skippedLinks.add(item.link);
+    batch--;
+    continue;
+  }
+  let article;
+  try {
+    const data = JSON.parse(raw);
+    article = JSON.parse(data.choices[0].message.content);
+  } catch (e) {
+    console.warn("[NEWS] resposta da IA inválida; pauta ignorada", JSON.stringify({url:item.link,error:String(e)}));
+    skippedLinks.add(item.link);
+    batch--;
+    continue;
+  }
   if (!hasPortugueseTitle(article.title)) {
     console.warn("[NEWS] título não reconhecido como português; solicitando adaptação", JSON.stringify({title:article.title}));
     const titleResponse = await fetch(env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions", {
