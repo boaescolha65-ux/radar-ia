@@ -138,8 +138,11 @@ async function handleAdmin(request, env, headers, pathname) {
           "CREATE TABLE IF NOT EXISTS article_reviews (review_id INTEGER PRIMARY KEY AUTOINCREMENT, article_id INTEGER NOT NULL, reviewer_name TEXT NOT NULL, checklist_json TEXT NOT NULL, reviewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
         ).run();
         const results = await env.DB.batch([
+          // published_at nasce com a data da fonte (útil no painel antes da aprovação);
+          // ao aprovar, passa a ser o momento da publicação no O Seu Radar, que é o
+          // que home, página da notícia, sitemap e SEO exibem/ordenam.
           env.DB.prepare(
-            "UPDATE articles SET status = ? WHERE id = ? AND status IN ('pending_review','pending','draft')"
+            "UPDATE articles SET status = ?, published_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN ('pending_review','pending','draft')"
           ).bind(status, id),
           env.DB.prepare(
             "INSERT INTO article_reviews (article_id, reviewer_name, checklist_json) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM articles WHERE id = ? AND status = 'published')"
